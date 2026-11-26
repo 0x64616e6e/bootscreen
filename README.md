@@ -1,0 +1,44 @@
+# bootscreen
+
+A native FreeBSD graphical boot screen for efidrm: seven BeOS-style stage
+icons driven by real events, a small IPC client, evdev failure keys and a
+CRTC-based hand-off to πWM. No Linux compatibility layer, initramfs, Plymouth,
+ZFSBootMenu or kernel `vt` patch is used.
+
+Status: **vertical slice verified in bhyve; not installed on the host**.
+Static FreeBSD binaries pass scenarios 1, 6, 7 and 11 from the design:
+ordinary stage updates, successful πWM hand-off, πWM failing before its first
+frame, and failure countdown cancellation/restart/power-off/expiry.
+
+## Build
+
+Requires FreeBSD 15.1 and matching native headers. There are no library
+dependencies beyond libc.
+
+```sh
+make
+```
+
+This builds `bootscreen` (the display daemon) and `bootscreenctl` (the IPC
+client). `src/assets.h` contains the checked-in Este-derived glyphs and icons;
+`include/efidrm_abi.h` is the vendored native DRM ABI.
+
+## Test in bhyve
+
+The test driver uses the prepared FreeBSD 15.1 UEFI guest at
+`/tmp/efidrm-bhyve/disk.raw`. VT-x must be enabled. It starts and stops the
+VM, installs only test binaries inside the guest, drives SSH and VNC, and
+restarts or powers off the guest as each scenario requires.
+
+```sh
+tools/bhyve-slice.sh
+```
+
+Results and VNC screenshots go to `/tmp/bootscreen-results` (override with
+`BOOTSCREEN_RESULTS`). Acceptance uses process, IPC, event-log and CRTC checks;
+bhyve VNC can retain stale dirty rectangles, so screenshots are supporting
+evidence rather than the sole pixel oracle. The host's boot configuration and
+running πWM are not changed. The host has no bootscreen service installed by this command.
+
+See `docs/DESIGN.md` for the protocol and hand-off, and `docs/PLAN.md` for the
+current verification record.

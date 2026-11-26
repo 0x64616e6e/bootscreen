@@ -1,0 +1,7 @@
+.depend.*
+*.debug
+*.full
+*.pieo
+*.o
+/bootscreen
+/bootscreenctl
