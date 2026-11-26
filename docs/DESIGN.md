@@ -33,12 +33,16 @@ powers off. Unattended HOLD expiry performs the selected action.
 
 ## Early userspace
 
-FreeBSD has no Este-style initramfs. The intended service starts after
-`mountcritlocal` and `var_run`, before `netif`. `/etc/local.rc.subr` reports
-real rc steps; a network service reports address acquisition without delaying
-the greeter; a display service reports when greetd starts πWM. These service
-files are not part of the vertical-slice host installation and are not
-installed yet.
+FreeBSD has no Este-style initramfs. `rc/bootscreen` starts after
+`mountcritlocal` and `cleanvar`, before `netif`. Starting before `cleanvar`
+would unlink the socket and event log. `/etc/local.rc.subr` reports each real
+`rc_trace` step without editing `rc` or the services. `bootscreen_network`
+checks the current address once and then watches for later acquisition without
+delaying the greeter. `bootscreen_display` requires `LOGIN` and runs before
+`greetd`, so the display event precedes πWM. The default missing-frame timeout
+is 45 seconds and can be changed with `BOOTSCREEN_SCREEN_TIMEOUT` or the
+`bootscreen_screen_timeout` rc.conf variable; the intentional failure test uses
+15 seconds. These files are installed only in the test guest, not on the host.
 
 ## πWM hand-off
 

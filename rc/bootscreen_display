@@ -1,0 +1,20 @@
+#!/bin/sh
+# PROVIDE: bootscreen_display
+# REQUIRE: LOGIN
+# BEFORE: greetd
+
+. /etc/rc.subr
+
+name=bootscreen_display
+rcvar=bootscreen_enable
+load_rc_config $name
+: ${bootscreen_enable:=NO}
+
+start_cmd=bootscreen_display_start
+
+bootscreen_display_start()
+{
+	/usr/local/bin/bootscreenctl STAGE screen run "starting the sign-in screen" >/dev/null 2>&1 || true
+}
+
+run_rc_command "$1"

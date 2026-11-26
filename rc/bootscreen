@@ -1,0 +1,40 @@
+#!/bin/sh
+# PROVIDE: bootscreen
+# REQUIRE: mountcritlocal cleanvar
+# BEFORE: netif
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=bootscreen
+rcvar=bootscreen_enable
+load_rc_config $name
+: ${bootscreen_enable:=NO}
+
+command=/usr/sbin/daemon
+procname=/usr/local/bin/bootscreen
+pidfile=/var/run/bootscreen.pid
+command_args="-s err -T ${name} -p ${pidfile} /usr/bin/env BOOTSCREEN_SCREEN_TIMEOUT=${bootscreen_screen_timeout:-45} ${procname}"
+start_postcmd=bootscreen_metadata
+
+bootscreen_metadata()
+{
+	local release be disk i
+
+	i=0
+	while ! /usr/local/bin/bootscreenctl PING >/dev/null 2>&1; do
+		i=$((i + 1))
+		[ "$i" -lt 50 ] || break
+		sleep 0.05
+	done
+	release=$(kenv bootscreen.release 2>/dev/null || true)
+	be=$(kenv bootscreen.be 2>/dev/null || true)
+	disk=$(kenv bootscreen.disk 2>/dev/null || true)
+	/usr/local/bin/bootscreenctl STAGE disk ok "the boot disk: ${disk:-unknown}" >/dev/null 2>&1 || true
+	/usr/local/bin/bootscreenctl STAGE system ok "system: ${be:-root mounted}" >/dev/null 2>&1 || true
+	/usr/local/bin/bootscreenctl STAGE data off "no separate data pool" >/dev/null 2>&1 || true
+	/usr/local/bin/bootscreenctl STAGE network run "waiting for an address" >/dev/null 2>&1 || true
+	/usr/local/bin/bootscreenctl STAGE services run "starting services${release:+ · $release}" >/dev/null 2>&1 || true
+}
+
+run_rc_command "$1"

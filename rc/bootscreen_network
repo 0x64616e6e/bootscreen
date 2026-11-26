@@ -1,0 +1,38 @@
+#!/bin/sh
+# PROVIDE: bootscreen_network
+# REQUIRE: netif
+# BEFORE: NETWORKING
+
+. /etc/rc.subr
+
+name=bootscreen_network
+rcvar=bootscreen_enable
+load_rc_config $name
+: ${bootscreen_enable:=NO}
+
+start_cmd=bootscreen_network_start
+
+bootscreen_network_start()
+{
+	address=$(/sbin/ifconfig -f inet:cidr 2>/dev/null | \
+		/usr/bin/awk '$1 == "inet" && $2 !~ /^127\./ { print $2; exit }')
+	if [ -n "$address" ]; then
+		/usr/local/bin/bootscreenctl STAGE network ok "network: $address" >/dev/null 2>&1 || true
+		return 0
+	fi
+	(
+		i=0
+		while [ "$i" -lt 60 ]; do
+			address=$(/sbin/ifconfig -f inet:cidr 2>/dev/null | \
+				/usr/bin/awk '$1 == "inet" && $2 !~ /^127\./ { print $2; exit }')
+			if [ -n "$address" ]; then
+				/usr/local/bin/bootscreenctl STAGE network ok "network: $address" >/dev/null 2>&1 || true
+				exit 0
+			fi
+			i=$((i + 1))
+			sleep 1
+		done
+	) >/dev/null 2>&1 &
+}
+
+run_rc_command "$1"

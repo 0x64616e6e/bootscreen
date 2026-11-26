@@ -1,0 +1,27 @@
+# bootscreen: report real rc progress without editing rc or service scripts.
+
+_bootscreen_step()
+{
+	local _file _f _n _m
+
+	_file=${1%% *}
+	_n=0
+	_m=0
+	for _f in $files; do
+		_m=$((_m + 1))
+		[ "$_f" = "$_file" ] && _n=$_m
+	done
+	[ "$_n" -gt 0 ] || return 0
+	/usr/local/bin/bootscreenctl STAGE services run "Starting ${_file##*/} · $_n of $_m" >/dev/null 2>&1 || true
+	/usr/local/bin/bootscreenctl SAY rc info "Starting ${_file##*/}" >/dev/null 2>&1 || true
+}
+
+rc_trace()
+{
+	[ "$1" = 0 ] && _bootscreen_step "$2"
+}
+
+run_rc_scripts_final()
+{
+	/usr/local/bin/bootscreenctl STAGE services ok "services: ready" >/dev/null 2>&1 || true
+}

@@ -910,6 +910,7 @@ static int
 screen_main(void)
 {
 	double last_scan = -10, last_frame = 0;
+	double screen_timeout = strtod(env_or("BOOTSCREEN_SCREEN_TIMEOUT", "45"), NULL);
 	int dirty = 1;
 
 	signal(SIGPIPE, SIG_IGN);
@@ -942,7 +943,7 @@ screen_main(void)
 				dirty = 1;
 		}
 		if (stage[SCREEN_STAGE].state == S_RUN && !failed &&
-		    t - stage[SCREEN_STAGE].since >= 15)
+		    t - stage[SCREEN_STAGE].since >= screen_timeout)
 			fail_now(SCREEN_STAGE,
 			    "the sign-in screen did not produce a frame");
 		if (hold_until > 0 && !held && t >= hold_until)

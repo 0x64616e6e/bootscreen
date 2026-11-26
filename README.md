@@ -5,10 +5,11 @@ icons driven by real events, a small IPC client, evdev failure keys and a
 CRTC-based hand-off to πWM. No Linux compatibility layer, initramfs, Plymouth,
 ZFSBootMenu or kernel `vt` patch is used.
 
-Status: **vertical slice verified in bhyve; not installed on the host**.
-Static FreeBSD binaries pass scenarios 1, 6, 7 and 11 from the design:
-ordinary stage updates, successful πWM hand-off, πWM failing before its first
-frame, and failure countdown cancellation/restart/power-off/expiry.
+Status: **vertical slice and real `rc` integration verified in bhyve; not
+installed on the host**. Static FreeBSD binaries pass scenarios 1, 6, 7 and
+11, and a real boot produces per-script events, network/display stages and a
+correct πWM hand-off. Forced greeter failure leaves a visible error and a
+restored configuration boots normally.
 
 ## Build
 
@@ -39,6 +40,13 @@ Results and VNC screenshots go to `/tmp/bootscreen-results` (override with
 bhyve VNC can retain stale dirty rectangles, so screenshots are supporting
 evidence rather than the sole pixel oracle. The host's boot configuration and
 running πWM are not changed. The host has no bootscreen service installed by this command.
+
+For the real `rc` integration test, including service progress, network and
+greetd events, and the forced-greeter-failure boot:
+
+```sh
+tools/bhyve-rc.sh
+```
 
 See `docs/DESIGN.md` for the protocol and hand-off, and `docs/PLAN.md` for the
 current verification record.

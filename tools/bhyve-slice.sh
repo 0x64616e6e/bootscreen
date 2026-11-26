@@ -37,6 +37,7 @@ wait_ssh()
 
 start_vm()
 {
+	doas bhyvectl --vm=efidrm-test --destroy >/dev/null 2>&1 || true
 	doas ifconfig tap0 create inet 192.168.56.1/24 up 2>/dev/null || true
 	doas bhyve -H -P -w -c 2 -m 2G \
 		-s 0,hostbridge \
@@ -49,8 +50,9 @@ start_vm()
 		efidrm-test >"$results/bhyve.log" 2>&1 &
 	vm_pid=$!
 	wait_ssh
-	put "$root/bootscreen" /usr/local/bin/bootscreen
-	put "$root/bootscreenctl" /usr/local/bin/bootscreenctl
+	put "$root/bootscreen" /usr/local/bin/.bootscreen.new
+	put "$root/bootscreenctl" /usr/local/bin/.bootscreenctl.new
+	guest 'mv -f /usr/local/bin/.bootscreen.new /usr/local/bin/bootscreen && mv -f /usr/local/bin/.bootscreenctl.new /usr/local/bin/bootscreenctl'
 }
 
 wait_vm()
@@ -77,7 +79,7 @@ trap cleanup EXIT INT TERM
 
 start_daemon()
 {
-	guest 'rm -f /tmp/bootscreen.pid /tmp/bootscreen.log; nohup /usr/local/bin/bootscreen >/tmp/bootscreen.log 2>&1 </dev/null & echo $! >/tmp/bootscreen.pid; sleep 1; kill -0 $(cat /tmp/bootscreen.pid)'
+	guest 'service bootscreen stop >/dev/null 2>&1 || true; service greetd stop >/dev/null 2>&1 || true; rm -f /tmp/bootscreen.pid /tmp/bootscreen.log; nohup env BOOTSCREEN_SCREEN_TIMEOUT=15 /usr/local/bin/bootscreen >/tmp/bootscreen.log 2>&1 </dev/null & echo $! >/tmp/bootscreen.pid; sleep 1; kill -0 $(cat /tmp/bootscreen.pid)'
 }
 
 quit_daemon()
@@ -120,6 +122,7 @@ capture scenario6
 guest 'kill $(cat /tmp/piwm.pid) 2>/dev/null || true; sleep 1'
 
 echo "scenario 7: piwm never produces a frame"
+guest 'service greetd stop >/dev/null 2>&1 || true'
 start_daemon
 guest '/usr/local/bin/bootscreenctl STAGE screen run "starting the sign-in screen"'
 sleep 16
