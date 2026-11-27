@@ -95,7 +95,21 @@ delaying the greeter. `bootscreen_display` requires `LOGIN` and runs before
 `greetd`, so the display event precedes πWM. The default missing-frame timeout
 is 45 seconds and can be changed with `BOOTSCREEN_SCREEN_TIMEOUT` or the
 `bootscreen_screen_timeout` rc.conf variable; the intentional failure test uses
-15 seconds. These files are installed only in the test guest, not on the host.
+15 seconds. Guest tests install these files only in the test guest; host
+installation is tracked separately in the development plan.
+
+## Runtime console isolation
+
+Normal bootscreen boots leave `kern.consmute=1`, so direct kernel console writes
+remain suppressed while πWM owns the framebuffer; kernel messages are still
+retained in the message buffer and `dmesg`. Panic handling may deliberately
+unmute the console.
+
+FreeBSD's stock syslog configuration independently sends warnings to
+`/dev/console` and emergencies to every terminal. That userspace path bypasses
+`kern.consmute`. The graphical host therefore routes both destinations to
+`/var/log/console.log` (already rotated by stock `newsyslog.conf`) and reloads
+syslogd. No process should retain `/dev/console` open afterwards.
 
 ## πWM hand-off
 

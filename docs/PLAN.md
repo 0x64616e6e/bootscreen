@@ -81,8 +81,13 @@ and GOP metadata. It exposed two host-only issues: `boot_mute` activated the
 kernel's built-in `vt` logo and redraw path, and opening the event log before
 creating its runtime directory lost the log. The source now uses
 `boot_mutemsgs` and creates the directory first; the complete bhyve loader
-acceptance test passes again. The fixes are installed on the host, but clean
-physical-display verification remains pending.
+acceptance test passes again. The second host boot produced the complete event
+log and handed off at 17.11 seconds, but stock syslog destinations could still
+write kernel warnings over πWM despite `kern.consmute=1`. The host now sends
+those warnings and emergencies to `/var/log/console.log`; syslogd was restarted,
+a warning-route self-test reached the file, and no process has `/dev/console`
+open. This runtime fix is active without another reboot. Clean visual
+confirmation remains pending.
 
 ## Later
 
