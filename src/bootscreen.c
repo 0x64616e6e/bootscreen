@@ -144,7 +144,7 @@ fill(int x, int y, int w, int h, uint32_t colour)
 	int i, j;
 
 	for (j = y < 0 ? 0 : y; j < y + h && j < fb.h; j++)
-		for (i = x < 0 ? 0 : i; i < x + w && i < fb.w; i++)
+		for (i = x < 0 ? 0 : x; i < x + w && i < fb.w; i++)
 			fb.px[j * fb.pitch + i] = colour;
 }
 

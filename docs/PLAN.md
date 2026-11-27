@@ -77,7 +77,12 @@ guest test itself does not alter host boot files.
 **Verification.** A complete graphical guest boot produced
 `/tmp/bootscreen-results/vm-boot.mp4`: H.264, 1920x1080, 10 fps, 401 frames and
 40.1 seconds. The video and extracted frames show the loader's seven-icon
-screen, early-`rc` activity and the πWM greeter. The guest reached πWM with
+screen, early-`rc` activity and the πWM greeter. A later full-refresh recording
+also exposed overlapping text: `fill()` initialized its inner loop index to
+itself rather than `x`, leaving old pixels in place. Correcting that one-line
+renderer bug and installing the new binary in the guest produced a clean
+early-`rc` frame and a clean greeter in
+`/tmp/bootscreen-results/vm-boot-full-refresh.mp4`. The guest reached πWM with
 `boot_mutemsgs=YES` and `gop=1920x1080x32`; no test VM remains running.
 
 ## Host rehearsal — prepared 2026-11-27

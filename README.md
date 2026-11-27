@@ -71,8 +71,10 @@ tools/vnc-record.py --duration 60 --fps 10 /tmp/efidrm-boot.mp4
 ```
 
 The recorder releases the VM's `wait` state, reads raw VNC updates and pipes
-RGB frames at a fixed wall-clock rate into FFmpeg's `libx264` encoder. Without
-`--duration`, stop it with Ctrl-C. Use `--host`, `--port` and `--fps` to override
+RGB frames at a fixed wall-clock rate into FFmpeg's `libx264` encoder. It
+requests complete framebuffer refreshes by default to avoid stale-text
+ghosting. `--incremental` allows dirty-rectangle updates for lower bandwidth,
+but can leave old text visible. Without `--duration`, stop it with Ctrl-C. Use `--host`, `--port` and `--fps` to override
 the connection or frame rate.
 
 See `docs/DESIGN.md` for the protocol and hand-off, and `docs/PLAN.md` for the

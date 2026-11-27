@@ -23,7 +23,7 @@ def request_update(sock, width, height, incremental):
     sock.sendall(struct.pack(">BBHHHH", 3, incremental, 0, 0, width, height))
 
 
-def receive_message(sock, width, height, pixels):
+def receive_message(sock, width, height, pixels, full_refresh):
     message_type = read_exact(sock, 1)[0]
     if message_type == 0:
         _, rectangles = struct.unpack(">BH", read_exact(sock, 3))
@@ -42,7 +42,7 @@ def receive_message(sock, width, height, pixels):
                 dst = ((y + row) * width + x) * 3
                 src = row * w * 3
                 pixels[dst:dst + w * 3] = rgb[src:src + w * 3]
-        request_update(sock, width, height, 1)
+        request_update(sock, width, height, 0 if full_refresh else 1)
     elif message_type == 1:
         _, _, colors = struct.unpack(">BHH", read_exact(sock, 5))
         read_exact(sock, colors * 6)
@@ -95,6 +95,8 @@ def main():
     parser.add_argument("-r", "--fps", type=int, default=10)
     parser.add_argument("-d", "--duration", type=float,
                         help="seconds to record; default is until Ctrl-C or VNC disconnect")
+    parser.add_argument("--incremental", action="store_true",
+                        help="allow dirty-rectangle updates (uses less bandwidth but may ghost)")
     args = parser.parse_args()
     if args.fps < 1 or args.fps > 60:
         parser.error("fps must be between 1 and 60")
@@ -123,7 +125,7 @@ def main():
             timeout = max(0, next_frame - now)
             readable, _, _ = select.select([sock], [], [], timeout)
             if readable:
-                receive_message(sock, width, height, pixels)
+                receive_message(sock, width, height, pixels, not args.incremental)
             now = time.monotonic()
             if now >= next_frame:
                 encoder.stdin.write(pixels)
