@@ -67,6 +67,19 @@ passes the normal, forced-failure and restored boots, and
 `tools/bhyve-slice.sh` passes scenarios 1, 6, 7 and 11 on the final source. The
 guest test itself does not alter host boot files.
 
+## VNC boot recording — verified 2026-11-27
+
+- [x] Read raw bhyve VNC framebuffer updates without a VNC client dependency.
+- [x] Pipe wall-clock-timed RGB frames into FFmpeg's `libx264` encoder.
+- [x] Release bhyve's `wait` state and record through the πWM greeter.
+- [x] Save standalone VM and recording instructions in the user's home directory.
+
+**Verification.** A complete graphical guest boot produced
+`/tmp/bootscreen-results/vm-boot.mp4`: H.264, 1920x1080, 10 fps, 401 frames and
+40.1 seconds. The video and extracted frames show the loader's seven-icon
+screen, early-`rc` activity and the πWM greeter. The guest reached πWM with
+`boot_mutemsgs=YES` and `gop=1920x1080x32`; no test VM remains running.
+
 ## Host rehearsal — prepared 2026-11-27
 
 - [x] Back up the existing host loader and `rc` configuration.

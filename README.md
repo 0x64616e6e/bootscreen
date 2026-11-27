@@ -63,5 +63,17 @@ values and verifies the final πWM hand-off. `BOOTSCREEN_LOADER_DIR` overrides
 the bsdloader checkout. The kaiseki build uses Pillow for its menu font assets;
 the bootscreen frame generator and runtime need no third-party modules.
 
+To record the bhyve console directly through VNC and FFmpeg, start the VM with
+`wait` in its `fbuf` options, then run:
+
+```sh
+tools/vnc-record.py --duration 60 --fps 10 /tmp/efidrm-boot.mp4
+```
+
+The recorder releases the VM's `wait` state, reads raw VNC updates and pipes
+RGB frames at a fixed wall-clock rate into FFmpeg's `libx264` encoder. Without
+`--duration`, stop it with Ctrl-C. Use `--host`, `--port` and `--fps` to override
+the connection or frame rate.
+
 See `docs/DESIGN.md` for the protocol and hand-off, and `docs/PLAN.md` for the
 current verification record.
