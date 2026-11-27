@@ -21,9 +21,10 @@ keysyms = {
     "r": 0x72,
     "p": 0x70,
     "k": 0x6b,
+    "enter": 0xff0d,
 }
 if len(sys.argv) != 2 or sys.argv[1] not in keysyms:
-    raise SystemExit("usage: vnc-key.py esc|space|r|p|k")
+    raise SystemExit("usage: vnc-key.py esc|space|r|p|k|enter")
 keysym = keysyms[sys.argv[1]]
 sock = socket.create_connection(("127.0.0.1", 5900), timeout=10)
 sock.sendall(read_exact(sock, 12))

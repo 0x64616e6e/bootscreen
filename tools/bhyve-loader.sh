@@ -1,0 +1,184 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+loader=${BOOTSCREEN_LOADER_DIR:-$root/../bsdloader}
+work=/tmp/efidrm-bhyve
+results=${BOOTSCREEN_RESULTS:-/tmp/bootscreen-results}
+assets=$loader/build/boot/images/kaiseki/bootscreen
+address=192.168.56.2
+opts="-o BatchMode=yes -o ConnectTimeout=2 -o StrictHostKeyChecking=no -o UserKnownHostsFile=$work/known_hosts"
+vm_pid=
+
+mkdir -p "$results"
+rm -f "$results"/loader-attempt-*.png "$results"/early-attempt-*.png
+
+guest()
+{
+	ssh $opts "root@$address" "$@"
+}
+
+run_vm()
+{
+	doas bhyvectl --vm=efidrm-test --destroy >/dev/null 2>&1 || true
+	doas ifconfig tap0 create inet 192.168.56.1/24 up 2>/dev/null || true
+	doas bhyve -H -P -w -c 2 -m 2G \
+		-s 0,hostbridge -s 1,virtio-blk,"$work/disk.raw" \
+		-s 2,virtio-net,tap0 -s 29,fbuf,tcp=127.0.0.1:5900,w=1920,h=1080 \
+		-s 30,xhci,tablet -s 31,lpc \
+		-l bootrom,/usr/local/share/edk2-bhyve/BHYVE_UEFI_CODE.fd,"$work/vars.fd" \
+		efidrm-test >"$results/bhyve-loader.log" 2>&1 &
+	vm_pid=$!
+}
+
+wait_ssh()
+{
+	i=0
+	while [ "$i" -lt 75 ]; do
+		doas ifconfig tap0 inet 192.168.56.1/24 up
+		if guest true 2>/dev/null; then
+			return 0
+		fi
+		i=$((i + 1))
+		sleep 2
+	done
+	return 1
+}
+
+start_vm()
+{
+	run_vm
+	i=0
+	while [ "$i" -lt 6 ]; do
+		sleep 5
+		python3 "$root/tools/vnc-key.py" enter >/dev/null 2>&1 || true
+		if guest true 2>/dev/null; then
+			break
+		fi
+		i=$((i + 1))
+	done
+	wait_ssh
+	scp $opts "$root/bootscreen" "root@$address:/usr/local/bin/.bootscreen.new"
+	scp $opts "$root/bootscreenctl" "root@$address:/usr/local/bin/.bootscreenctl.new"
+	guest 'mv -f /usr/local/bin/.bootscreen.new /usr/local/bin/bootscreen && mv -f /usr/local/bin/.bootscreenctl.new /usr/local/bin/bootscreenctl'
+}
+
+wait_vm()
+{
+	if [ -n "$vm_pid" ]; then
+		wait "$vm_pid" || true
+		vm_pid=
+	fi
+}
+
+stop_vm()
+{
+	guest 'shutdown -p now' 2>/dev/null || true
+	i=0
+	while [ -n "$vm_pid" ] && ps -p "$vm_pid" >/dev/null 2>&1 && [ "$i" -lt 30 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	if [ -n "$vm_pid" ] && ps -p "$vm_pid" >/dev/null 2>&1; then
+		doas bhyvectl --vm=efidrm-test --destroy >/dev/null 2>&1 || true
+	fi
+	wait_vm
+}
+
+wait_handoff()
+{
+	i=0
+	while [ "$i" -lt 60 ]; do
+		if guest 'pgrep -x piwm >/dev/null && ! pgrep -x bootscreen >/dev/null' 2>/dev/null; then
+			return 0
+		fi
+		i=$((i + 1))
+		sleep 1
+	done
+	guest 'cat /var/run/bootscreen/events.log' || true
+	return 1
+}
+
+wait_frame()
+{
+	mode=$1
+	output=$2
+	i=0
+	while [ "$i" -lt 60 ]; do
+		if python3 "$root/tools/vnc-capture.py" "$results/loader-candidate.png" >/dev/null 2>&1; then
+			if [ "$mode" = loader ] && [ $((i % 5)) -eq 0 ]; then
+				cp "$results/loader-candidate.png" "$results/loader-attempt-$i.png"
+			elif [ "$mode" = early ] && [ $((i % 2)) -eq 0 ]; then
+				cp "$results/loader-candidate.png" "$results/early-attempt-$i.png"
+			fi
+			if [ "$mode" = early ]; then
+				check='--early'
+			else
+				check=''
+			fi
+			if python3 "$root/tools/check-loader.py" "$assets/initial.png" \
+			    "$results/loader-candidate.png" --metrics "$assets/metrics.lua" \
+			    $check >"$results/$mode-check.log" 2>&1; then
+				mv "$results/loader-candidate.png" "$output"
+				cat "$results/$mode-check.log"
+				return 0
+			fi
+		fi
+		i=$((i + 1))
+		sleep 1
+	done
+	cat "$results/$mode-check.log" 2>/dev/null || true
+	return 1
+}
+
+cleanup()
+{
+	guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf' 2>/dev/null || true
+	if [ -n "$vm_pid" ] && kill -0 "$vm_pid" 2>/dev/null; then
+		doas kill "$vm_pid" 2>/dev/null || true
+	fi
+}
+trap cleanup EXIT INT TERM
+
+[ -f "$work/disk.raw" ] || exit 1
+make -C "$loader" all BOOTSCREEN_DIR="$root"
+make -C "$loader" loader
+
+echo "install loader and a 120-second early-rc observation window in the guest"
+start_vm
+"$root/tools/bhyve-install-rc.sh"
+scp $opts "$loader/build/boot/loader.efi" "root@$address:/tmp/loader.efi"
+guest 'set -e; mount_msdosfs /dev/vtbd0p1 /mnt; cp /tmp/loader.efi /mnt/EFI/BOOT/BOOTX64.EFI.new; mv -f /mnt/EFI/BOOT/BOOTX64.EFI.new /mnt/EFI/BOOT/BOOTX64.EFI; umount /mnt'
+guest 'rm -rf /boot/lua/kaiseki /boot/images/kaiseki'
+tar -C "$loader/build" -cf - boot | guest 'tar -C / -xf -'
+guest 'cat >/etc/rc.d/bootscreen_test_hold' <<'EOF'
+#!/bin/sh
+# PROVIDE: bootscreen_test_hold
+# REQUIRE: bootscreen
+# BEFORE: netif
+. /etc/rc.subr
+name=bootscreen_test_hold
+start_cmd=bootscreen_test_hold_start
+bootscreen_test_hold_start() { sleep 120; }
+run_rc_command "$1"
+EOF
+guest 'chmod 555 /etc/rc.d/bootscreen_test_hold && printf "%s\n" "efi_force_graphics=\"YES\"" "exec=\"efi-autoresizecons\"" "kaiseki_menu_delay=\"120\"" "kaiseki_gop=\"force\"" "bootscreen_debug=\"YES\"" >/boot/loader.conf.d/bootscreen-test.conf'
+stop_vm
+
+echo "loader frame: same pixels as the generated bootscreen reference"
+run_vm
+wait_frame loader "$results/loader-initial.png"
+python3 "$root/tools/vnc-key.py" enter
+
+echo "early-rc frame: same geometry, disk and system lit by real metadata"
+wait_frame early "$results/loader-early-rc.png"
+wait_ssh
+wait_handoff
+
+guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mute)" = YES ]; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
+python3 "$root/tools/vnc-capture.py" "$results/loader-handoff.png"
+
+guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf'
+stop_vm
+
+echo "PASS: loader pixels, metadata hand-off, early-rc frame and piwm hand-off"

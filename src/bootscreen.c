@@ -836,7 +836,7 @@ static int
 client(int argc, char **argv)
 {
 	struct sockaddr_un address = { .sun_family = AF_UNIX };
-	struct timeval timeout = { .tv_usec = 100000 };
+	struct timeval timeout = { .tv_usec = 250000 };
 	char request[MAX_REQUEST] = "V1";
 	char reply[128];
 	size_t length = 2;
@@ -916,12 +916,6 @@ screen_main(void)
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGTERM, terminate);
 	signal(SIGINT, terminate);
-	listen_fd = open_socket();
-	if (listen_fd < 0) {
-		fprintf(stderr, "bootscreen: cannot create control socket: %s\n",
-		    strerror(errno));
-		return (1);
-	}
 	event_log = fopen("/var/run/bootscreen/events.log", "a");
 	stage[0].state = S_OK;
 	stage[0].since = now();
@@ -930,6 +924,18 @@ screen_main(void)
 		fprintf(stderr, "bootscreen: cannot open the DRM display: %s\n",
 		    strerror(errno));
 		return (1);
+	}
+	draw(now());
+	done = drm_show();
+	last_frame = now();
+	dirty = 0;
+	if (!done) {
+		listen_fd = open_socket();
+		if (listen_fd < 0) {
+			fprintf(stderr, "bootscreen: cannot create control socket: %s\n",
+			    strerror(errno));
+			return (1);
+		}
 	}
 	for (; !done;) {
 		struct pollfd fds[1 + NKBD];

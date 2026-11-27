@@ -5,11 +5,13 @@ icons driven by real events, a small IPC client, evdev failure keys and a
 CRTC-based hand-off to πWM. No Linux compatibility layer, initramfs, Plymouth,
 ZFSBootMenu or kernel `vt` patch is used.
 
-Status: **vertical slice and real `rc` integration verified in bhyve; not
-installed on the host**. Static FreeBSD binaries pass scenarios 1, 6, 7 and
-11, and a real boot produces per-script events, network/display stages and a
-correct πWM hand-off. Forced greeter failure leaves a visible error and a
-restored configuration boots normally.
+Status: **vertical slice, real `rc` integration and loader hand-off verified in
+bhyve; not installed on the host**. Static FreeBSD binaries pass scenarios 1,
+6, 7 and 11, and a real boot produces per-script events, network/display stages
+and a correct πWM hand-off. The native Lua loader draws the same initial frame
+and exports release, boot environment, disk/pool and GOP metadata through
+`kenv`. Forced greeter failure leaves a visible error and a restored
+configuration boots normally.
 
 ## Build
 
@@ -47,6 +49,18 @@ greetd events, and the forced-greeter-failure boot:
 ```sh
 tools/bhyve-rc.sh
 ```
+
+For the loader-to-daemon test, build `../bsdloader` and run:
+
+```sh
+tools/bhyve-loader.sh
+```
+
+This checks the loader's initial frame against the PNG generated from the same
+C masks, observes the real early-`rc` metadata frame, asserts all four `kenv`
+values and verifies the final πWM hand-off. `BOOTSCREEN_LOADER_DIR` overrides
+the bsdloader checkout. The kaiseki build uses Pillow for its menu font assets;
+the bootscreen frame generator and runtime need no third-party modules.
 
 See `docs/DESIGN.md` for the protocol and hand-off, and `docs/PLAN.md` for the
 current verification record.

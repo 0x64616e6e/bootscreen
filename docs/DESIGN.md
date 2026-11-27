@@ -31,12 +31,62 @@ Failure switches to the log view and exposes the reason. Esc toggles icons and
 logs. In failure mode any key cancels a pending countdown; R restarts and P
 powers off. Unattended HOLD expiry performs the selected action.
 
+## Loader presentation and metadata
+
+The stock FreeBSD Lua loader loads kaiseki's native framebuffer drawing code.
+Its entry point runs the stock `efi-autoresizecons` command when UEFI starts in
+text mode, unless a serial console or `kaiseki_gop="NO"` requests fallback;
+explicit firmware text mode is still respected by that command.
+
+Stock bhyve advertises a serial console through both UEFI and an unconditional
+ACPI SPCR table, which prevents the stock loader from entering graphics mode.
+The test fixture therefore builds the same native loader with an opt-in patch:
+`kaiseki_gop="force"` sets `efi_force_graphics=YES` for EFI rendering only.
+It does not alter kernel console selection, and normal serial configurations
+still fall back. The patch is not required merely to run the early-`rc` daemon,
+and the bhyve installer replaces only the guest ESP's loader.
+
+`mkbootscreen.py` reads `src/assets.h` and generates the loader's initial PNG
+from the same glyph and icon masks as the daemon. The 480x200 panel is centred
+at the same coordinates and has only the machine icon lit. No `vt` splash or
+kernel patch is used. Between kernel entry and early `rc`, this is a static
+frame; meaningful kernel-phase events would require separate kernel
+instrumentation.
+
+Immediately before every boot through the wrapped stock boot path, the loader
+arms four dotted environment variables, which FreeBSD exports through `kenv`:
+
+| Variable | Loader source |
+| --- | --- |
+| `bootscreen.release` | `USERLAND_VERSION` in the selected root's `/bin/freebsd-version` |
+| `bootscreen.be` | dataset in `currdev` |
+| `bootscreen.disk` | device in `loaddev`; for `zfs:`, the pool component of the boot environment |
+| `bootscreen.gop` | `screen.width`, `screen.height` and `screen.depth`, formatted as `WIDTHxHEIGHTxDEPTH` |
+
+Loader Lua does not expose a ZFS pool's physical member device. Consequently
+`bootscreen.disk` is the pool name on a normal ZFS boot, not a fabricated disk
+name. Values are limited to 200 bytes and control characters are replaced with
+`?`. Early `rc` uses all four values in its stage/event text. A failed loader
+boot restores the previous variables; a successful boot does not return.
+
+The graphical loader frame normally requires a non-serial framebuffer console
+and both kaiseki and generated bootscreen assets; explicit force overrides only
+the firmware serial detection for EFI rendering. `bootscreen_loader="NO"`
+disables it.
+Verbose, single-user, serial, missing-asset and other existing kaiseki fallback
+paths retain the stock loader presentation. Metadata arming is independent of
+image availability, so those fallbacks do not restore hard-coded metadata.
+
 ## Early userspace
 
 FreeBSD has no Este-style initramfs. `rc/bootscreen` starts after
 `mountcritlocal` and `cleanvar`, before `netif`. Starting before `cleanvar`
 would unlink the socket and event log. `/etc/local.rc.subr` reports each real
-`rc_trace` step without editing `rc` or the services. `bootscreen_network`
+`rc_trace` step without editing `rc` or the services. The daemon renders and
+presents its first frame before creating the control socket, so a successful
+PING means the initial SETCRTC cannot starve immediate metadata requests. The
+client uses a 250-ms response timeout; `rc` makes at most 20 PING attempts and
+five bounded attempts for each essential metadata message. `bootscreen_network`
 checks the current address once and then watches for later acquisition without
 delaying the greeter. `bootscreen_display` requires `LOGIN` and runs before
 `greetd`, so the display event precedes πWM. The default missing-frame timeout
@@ -52,9 +102,10 @@ a frame: the daemon marks the screen stage complete and exits. Otherwise it
 writes its own framebuffer with SETCRTC. This avoids a persistent master
 claim and avoids drawing over πWM.
 
-If πWM never replaces the framebuffer, a 15-second timeout reports a visible
-failure instead of leaving a blank screen. If πWM fails after its first
-frame, recovery belongs to greetd/session management, not this daemon.
+If πWM never replaces the framebuffer, the 45-second default timeout (15 seconds
+in the intentional failure test) reports a visible failure instead of leaving a
+blank screen. If πWM fails after its first frame, recovery belongs to
+greetd/session management, not this daemon.
 
 ## Vertical-slice verification
 

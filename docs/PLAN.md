@@ -42,9 +42,32 @@ regression suite also passes scenarios 1, 6, 7 and 11 after its controlled
 scenarios were isolated from the real services. No host boot files or
 services changed.
 
+## Loader presentation and metadata — verified 2026-11-27
+
+- [x] Generate the loader's initial PNG from bootscreen's C asset masks.
+- [x] Draw the same centred seven-icon frame with only machine lit.
+- [x] Export release, boot environment, disk/pool and GOP through native `kenv`.
+- [x] Preserve stock fallback and restore variables after a failed loader boot.
+- [x] Build an opt-in graphics-only EFI override for bhyve's forced serial firmware.
+- [x] Route default autoboot through the wrapped boot/metadata path.
+- [x] Present the first daemon frame before PING opens the IPC readiness path;
+  use bounded client and producer retries for essential metadata.
+- [x] Pass loader-pixel, early-`rc`, metadata and πWM hand-off assertions in bhyve.
+- [x] Document and commit the verified integration without host installation.
+
+**Verification.** `tools/bhyve-loader.sh` passes a full-pixel comparison of the
+loader against the generated 480x200 reference, then checks solid title glyphs
+and exact icon state/geometry in the real early-`rc` frame. The guest reports
+`release=15.1-RELEASE`, `be=efidrmtest/ROOT/default`, `disk=efidrmtest` (the
+ZFS pool), and `gop=1920x1080x32`; the event log contains the same values.
+`boot_mute=YES`, the kernel `splash` variable is absent, and πWM replaces the
+CRTC normally. The test builds and installs the optional EFI graphics override
+only in the guest. `tools/bhyve-rc.sh` also passes the normal, forced-failure
+and restored boots, and `tools/bhyve-slice.sh` passes scenarios 1, 6, 7 and 11
+on the final source. No host boot files or services changed.
+
 ## Later
 
-1. Loader presentation and metadata hand-off.
-2. Additional resolutions, malformed IPC, missing assets and serial fallback.
-3. ZFS health counting, recovery and fallback policy (separate component).
-4. Host installation only after the agreed guest acceptance matrix passes.
+1. Additional resolutions, malformed IPC, missing assets and serial fallback.
+2. ZFS health counting, recovery and fallback policy (separate component).
+3. Host installation only after the agreed guest acceptance matrix passes.

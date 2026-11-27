@@ -10,7 +10,7 @@ for file in bootscreen bootscreen_network bootscreen_display; do
 	scp $opts "$root/rc/$file" "root@$address:/etc/rc.d/$file"
 done
 scp $opts "$root/rc/local.rc.subr" "root@$address:/etc/local.rc.subr"
-cat "$root/rc/loader.conf" | ssh $opts "root@$address" 'cat >>/boot/loader.conf'
+ssh $opts "root@$address" 'sed -i "" "/^bootscreen\./d" /boot/loader.conf'
 scp $opts /usr/local/sbin/greetd "root@$address:/usr/local/sbin/.greetd.new"
 ssh $opts "root@$address" 'mv -f /usr/local/sbin/.greetd.new /usr/local/sbin/greetd'
 scp $opts /usr/local/etc/rc.d/greetd "root@$address:/etc/rc.d/greetd"

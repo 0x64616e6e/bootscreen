@@ -17,24 +17,38 @@ pidfile=/var/run/bootscreen.pid
 command_args="-s err -T ${name} -p ${pidfile} /usr/bin/env BOOTSCREEN_SCREEN_TIMEOUT=${bootscreen_screen_timeout:-45} ${procname}"
 start_postcmd=bootscreen_metadata
 
+bootscreen_send()
+{
+	local i
+
+	i=0
+	while ! /usr/local/bin/bootscreenctl "$@" >/dev/null 2>&1; do
+		i=$((i + 1))
+		[ "$i" -lt 5 ] || return 1
+		sleep 0.05
+	done
+}
+
 bootscreen_metadata()
 {
-	local release be disk i
+	local release be disk gop i
 
 	i=0
 	while ! /usr/local/bin/bootscreenctl PING >/dev/null 2>&1; do
 		i=$((i + 1))
-		[ "$i" -lt 50 ] || break
+		[ "$i" -lt 20 ] || return 0
 		sleep 0.05
 	done
 	release=$(kenv bootscreen.release 2>/dev/null || true)
 	be=$(kenv bootscreen.be 2>/dev/null || true)
 	disk=$(kenv bootscreen.disk 2>/dev/null || true)
-	/usr/local/bin/bootscreenctl STAGE disk ok "the boot disk: ${disk:-unknown}" >/dev/null 2>&1 || true
-	/usr/local/bin/bootscreenctl STAGE system ok "system: ${be:-root mounted}" >/dev/null 2>&1 || true
-	/usr/local/bin/bootscreenctl STAGE data off "no separate data pool" >/dev/null 2>&1 || true
-	/usr/local/bin/bootscreenctl STAGE network run "waiting for an address" >/dev/null 2>&1 || true
-	/usr/local/bin/bootscreenctl STAGE services run "starting services${release:+ · $release}" >/dev/null 2>&1 || true
+	gop=$(kenv bootscreen.gop 2>/dev/null || true)
+	bootscreen_send SAY boot info "loader display: ${gop:-unknown}" || true
+	bootscreen_send STAGE disk ok "${disk:-unknown}" || true
+	bootscreen_send STAGE system ok "${be:-root mounted}" || true
+	bootscreen_send STAGE data off "no separate data pool" || true
+	bootscreen_send STAGE network run "waiting for an address" || true
+	bootscreen_send STAGE services run "starting services${release:+ · $release}" || true
 }
 
 run_rc_command "$1"
