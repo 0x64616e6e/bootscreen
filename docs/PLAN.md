@@ -99,6 +99,31 @@ replaces bootscreen's CRTC at 130.48 seconds after all real services complete;
 `/dev/ttyv0` does not exist and seatd is not running. The configuration is
 installed on the host, but its physical no-VT boot remains to be verified.
 
+## PIWM kernel without console backends — verified in bhyve 2026-11-27
+
+- [x] Derive `PIWM` from GENERIC without VT, VGA, syscons or splash backends.
+- [x] Build the kernel outside `/usr/src` and the installed host kernel.
+- [x] Add a repeatable guest-only install hook that preserves the stock kernel.
+- [x] Pass loader, metadata, early-`rc`, πWM and kernel-identity checks in bhyve.
+- [ ] Install a one-shot host test with automatic GENERIC rollback.
+
+**Build verification.** FreeBSD's native `buildkernel` completed successfully in
+837 seconds. The resulting 28 MB FreeBSD amd64 ELF has SHA-256
+`014b91ffd5a1d2022ed74956b5c26fb85565cc4d107f38f47a32246141f7e9e6`.
+The first harness attempt did not boot the custom kernel: rebuilding the EFI
+loader removed the shared `build-obj` directory before `scp` could read the
+image. EFI-loader objects now use `build-loader-obj`, and the test also stages
+`kernel-under-test` before any loader build. The rebuild completed in 821
+seconds with an identical SHA-256.
+
+**Guest verification.** The complete `tools/bhyve-loader.sh` suite passes on
+that exact image. The loader matches the reference pixels; early-`rc` shows the
+correct release, pool, boot environment and 1920x1080x32 GOP metadata; and the
+captured πWM greeter is clean after a real CRTC hand-off. The guest reports
+`kern.ident=PIWM`, has neither `/dev/ttyv0` nor `/dev/consolectl`, runs no
+seatd, and retains a non-empty `/boot/kernel/kernel.stock`. No host kernel or
+ESP file has changed. Physical host verification remains pending.
+
 ## Host rehearsal — prepared 2026-11-27
 
 - [x] Back up the existing host loader and `rc` configuration.

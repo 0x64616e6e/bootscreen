@@ -5,9 +5,9 @@ icons driven by real events, a small IPC client, evdev failure keys and a
 CRTC-based hand-off to πWM. No Linux compatibility layer, initramfs, Plymouth,
 ZFSBootMenu or kernel `vt` patch is used.
 
-Status: **vertical slice, real `rc` integration, loader hand-off and a no-VT
-graphical boot verified in bhyve; installed on the host for a reboot test, with
-host boot verification pending**. Static FreeBSD binaries pass scenarios 1,
+Status: **vertical slice, real `rc` integration, loader hand-off, no-VT boot
+and a custom PIWM kernel without console backends verified in bhyve; physical
+host kernel verification pending**. Static FreeBSD binaries pass scenarios 1,
 6, 7 and 11, and a real boot produces per-script events, network/display stages
 and a correct πWM hand-off. The native Lua loader draws the same initial frame
 and exports release, boot environment, disk/pool and GOP metadata through
@@ -62,6 +62,12 @@ C masks, observes the real early-`rc` metadata frame, asserts all four `kenv`
 values and verifies the final πWM hand-off. `BOOTSCREEN_LOADER_DIR` overrides
 the bsdloader checkout. The kaiseki build uses Pillow for its menu font assets;
 the bootscreen frame generator and runtime need no third-party modules.
+
+To run the same suite on the custom kernel without VT, VGA, syscons or splash,
+set `BOOTSCREEN_KERNEL` to the image described in `../bsdloader/kernel/README.md`.
+The hook preserves the guest's stock kernel and additionally checks the running
+kernel identity and the absence of console device nodes. It never installs the
+kernel on the host.
 
 To record the bhyve console directly through VNC and FFmpeg, start the VM with
 `wait` in its `fbuf` options, then run:

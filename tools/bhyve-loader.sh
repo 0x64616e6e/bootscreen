@@ -12,6 +12,9 @@ vm_pid=
 
 mkdir -p "$results"
 rm -f "$results"/loader-attempt-*.png "$results"/early-attempt-*.png
+if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
+	cp "$BOOTSCREEN_KERNEL" "$results/kernel-under-test"
+fi
 
 guest()
 {
@@ -147,6 +150,10 @@ make -C "$loader" loader
 echo "install loader and a 120-second early-rc observation window in the guest"
 start_vm
 "$root/tools/bhyve-install-rc.sh"
+if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
+	scp $opts "$results/kernel-under-test" "root@$address:/boot/kernel/.kernel.new"
+	guest 'set -e; if [ ! -f /boot/kernel/kernel.stock ]; then cp -p /boot/kernel/kernel /boot/kernel/kernel.stock; fi; mv -f /boot/kernel/.kernel.new /boot/kernel/kernel'
+fi
 scp $opts "$loader/build/boot/loader.efi" "root@$address:/tmp/loader.efi"
 guest 'set -e; mount_msdosfs /dev/vtbd0p1 /mnt; cp /tmp/loader.efi /mnt/EFI/BOOT/BOOTX64.EFI.new; mv -f /mnt/EFI/BOOT/BOOTX64.EFI.new /mnt/EFI/BOOT/BOOTX64.EFI; umount /mnt'
 guest 'rm -rf /boot/lua/kaiseki /boot/images/kaiseki'
@@ -174,6 +181,10 @@ echo "early-rc frame: same geometry, disk and system lit by real metadata"
 wait_frame early "$results/loader-early-rc.png"
 wait_ssh
 wait_handoff
+
+if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
+	guest 'set -eu; [ "$(sysctl -n kern.ident)" = PIWM ]; [ -s /boot/kernel/kernel.stock ]; [ ! -e /dev/consolectl ]; printf "kernel: %s\n" "$(sysctl -n kern.ident)"'
+fi
 
 guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mutemsgs)" = YES ]; [ "$(kenv boot_mute)" != YES ]; [ "$(kenv hw.syscons.disable)" = 1 ]; test ! -e /dev/ttyv0; ! pgrep -x seatd >/dev/null 2>&1; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
 python3 "$root/tools/vnc-capture.py" "$results/loader-handoff.png"
