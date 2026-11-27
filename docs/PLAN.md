@@ -143,18 +143,23 @@ confirmed a clean physical greeter without noise, ghosting, scaling faults or
 leaked kernel text. One optional efidrm ioctl, `0xc06864ce`, remains
 unimplemented but did not prevent the greeter from starting.
 
-## Persistent PIWM default — configured 2026-11-27
+## Persistent PIWM default — verified 2026-11-27
 
 - [x] Confirm kernel and boot-environment recovery choices in the graphical menu.
 - [x] Preserve the GENERIC-default configuration as inactive `pre-piwm` BE.
 - [x] Install tracked `/boot/loader.conf.d/piwm.conf` selecting `kernel.piwm`.
-- [ ] Reboot and verify that the persistent default boots PIWM cleanly.
+- [x] Reboot and verify that the persistent default boots PIWM cleanly.
 
 **Preparation.** The recovery BE was mounted and checked to contain a non-empty
 GENERIC kernel and no `piwm.conf`, then unmounted. The installed selector matches
 `bsdloader/kernel/piwm.conf` byte for byte. GENERIC remains available as `kernel`
-in the boot menu. The host is still running the verified one-shot PIWM kernel
-and has not been rebooted since persistent configuration.
+in the boot menu.
+
+**Persistent verification.** A subsequent reboot selected PIWM without a
+`nextboot` file. VT device nodes remain absent, `pre-piwm` remains inactive, and
+the user logged into a running `dann` πWM session with the no-op libseat backend
+and no seatd. Persistent kernel selection and the complete graphical login are
+both verified.
 
 ## Host rehearsal — verified 2026-11-27
 
