@@ -204,6 +204,22 @@ solid accent glyph pixels, no square or ink header, and seven unchanged icons.
 Source assertions confirmed that the daemon and generator share the title,
 coordinates and colour.
 
+## Host branding deployment — staged 2026-11-28
+
+`este-branding-c5a6b74` was created from the validated `efidrm-1068eb3` BE.
+Only the static `bootscreen`/`bootscreenctl` binaries, kaiseki Lua/assets and
+`kaiseki.conf` were replaced in the new BE. The EFI loader, `rc` configuration,
+kernel and efidrm module were not changed. The new daemon has SHA-256
+`bff86c0aba312da8a41f2958fdbdf188af8fbc1580cc2a286cf344ef99f3cfb6`;
+its loader frame is
+`750856a337cd121cec5b9a4f549fc5ca6b7763cfb0d2832192d51294a6078622`,
+identical to the bhyve-tested build. The active BE's files remain unchanged.
+
+`bectl activate -t` armed one real test boot, with `efidrm-1068eb3` retained as
+`NR` and the new BE as `T`. No reboot or promotion has happened yet. During the
+loader's two-second quiet screen, Enter boots immediately; Space or any other
+non-Enter key opens the administration menu.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
