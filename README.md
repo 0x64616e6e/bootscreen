@@ -7,7 +7,7 @@ ZFSBootMenu or kernel `vt` patch is used.
 
 Status: **vertical slice, real `rc` integration, loader hand-off, no-VT boot
 and a custom PIWM kernel without console backends verified in bhyve and on the
-physical host through a one-shot boot**. Static FreeBSD binaries pass scenarios 1,
+physical host through a one-shot boot; persistent-default verification pending**. Static FreeBSD binaries pass scenarios 1,
 6, 7 and 11, and a real boot produces per-script events, network/display stages
 and a correct πWM hand-off. The native Lua loader draws the same initial frame
 and exports release, boot environment, disk/pool and GOP metadata through

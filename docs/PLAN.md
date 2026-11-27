@@ -143,6 +143,19 @@ confirmed a clean physical greeter without noise, ghosting, scaling faults or
 leaked kernel text. One optional efidrm ioctl, `0xc06864ce`, remains
 unimplemented but did not prevent the greeter from starting.
 
+## Persistent PIWM default — configured 2026-11-27
+
+- [x] Confirm kernel and boot-environment recovery choices in the graphical menu.
+- [x] Preserve the GENERIC-default configuration as inactive `pre-piwm` BE.
+- [x] Install tracked `/boot/loader.conf.d/piwm.conf` selecting `kernel.piwm`.
+- [ ] Reboot and verify that the persistent default boots PIWM cleanly.
+
+**Preparation.** The recovery BE was mounted and checked to contain a non-empty
+GENERIC kernel and no `piwm.conf`, then unmounted. The installed selector matches
+`bsdloader/kernel/piwm.conf` byte for byte. GENERIC remains available as `kernel`
+in the boot menu. The host is still running the verified one-shot PIWM kernel
+and has not been rebooted since persistent configuration.
+
 ## Host rehearsal — verified 2026-11-27
 
 - [x] Back up the existing host loader and `rc` configuration.
@@ -169,5 +182,4 @@ above.
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
 2. ZFS health counting, recovery and fallback policy (separate component).
-3. Decide whether to promote the one-shot `/boot/kernel.piwm` to the default.
-4. Identify and implement efidrm ioctl `0xc06864ce` if a native client needs it.
+3. Identify and implement efidrm ioctl `0xc06864ce` if a native client needs it.
