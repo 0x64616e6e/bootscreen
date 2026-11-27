@@ -51,8 +51,11 @@ from the same glyph and icon masks as the daemon. The 480x200 panel is centred
 at the same coordinates and has only the machine icon lit. The bootscreen path
 arms `boot_mutemsgs`, not `boot_mute`: the latter makes a `vt`-capable kernel
 draw its built-in FreeBSD logo and later forces a console redraw.
-`boot_mutemsgs` suppresses messages without entering that splash path. No `vt`
-splash or kernel patch is used. Between kernel entry and early `rc`, this is a
+`boot_mutemsgs` suppresses messages without entering that splash path. It also
+sets `hw.syscons.disable=1`, which marks the UEFI VT framebuffer backends
+`CN_DEAD`; efidrm remains the only display owner. This tunable is set only for
+the bootscreen path, so verbose and single-user fallback keeps VT available. No
+`vt` splash or kernel patch is used. Between kernel entry and early `rc`, this is a
 static frame; meaningful kernel-phase events would require separate kernel
 instrumentation.
 
@@ -110,6 +113,15 @@ FreeBSD's stock syslog configuration independently sends warnings to
 `kern.consmute`. The graphical host therefore routes both destinations to
 `/var/log/console.log` (already rotated by stock `newsyslog.conf`) and reloads
 syslogd. No process should retain `/dev/console` open afterwards.
+
+`hw.syscons.disable` removes `/dev/ttyv0` on UEFI, but seatd independently
+requires that node for VT session management. A no-VT boot therefore also uses
+`LIBSEAT_BACKEND=noop` for πWM and disables `seatd_enable`. This is not an
+optional backend change: leaving seatd enabled would make greetd repeatedly fail
+to produce its first frame. The no-op backend performs no permission delegation,
+so `/etc/devfs.conf` must also set `own input/event* root:video` and
+`perm input/event* 0660`, allowing the existing video group to read and write
+keyboards and mice.
 
 ## πWM hand-off
 

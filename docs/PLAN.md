@@ -85,6 +85,20 @@ early-`rc` frame and a clean greeter in
 `/tmp/bootscreen-results/vm-boot-full-refresh.mp4`. The guest reached πWM with
 `boot_mutemsgs=YES` and `gop=1920x1080x32`; no test VM remains running.
 
+## No-VT graphical boot — verified in bhyve 2026-11-27
+
+- [x] Set `hw.syscons.disable=1` only on the graphical bootscreen path.
+- [x] Keep VT available for verbose and single-user recovery boots.
+- [x] Run πWM with `LIBSEAT_BACKEND=noop` and disable seatd.
+- [x] Grant the video group `0660` access to evdev through native `devfs.conf`.
+- [x] Verify loader pixels, metadata, early-`rc`, and actual πWM hand-off with no
+  `/dev/ttyv0` or seatd process.
+
+**Verification.** The complete `tools/bhyve-loader.sh` suite passes. πWM
+replaces bootscreen's CRTC at 130.48 seconds after all real services complete;
+`/dev/ttyv0` does not exist and seatd is not running. The configuration is
+installed on the host, but its physical no-VT boot remains to be verified.
+
 ## Host rehearsal — prepared 2026-11-27
 
 - [x] Back up the existing host loader and `rc` configuration.
