@@ -183,6 +183,26 @@ a warning-route self-test reached the file, and no process has `/dev/console`
 open. The subsequent PIWM boot confirmed a clean physical greeter, as recorded
 above.
 
+## Este Workstation branding — generated frame verified 2026-11-28
+
+- [x] Replace the square and spaced FreeBSD title in both production paths.
+- [x] Centre `Este Workstation` in πWM's `#FFB000` accent.
+- [x] Build the native daemon and validate the generated loader PNG.
+- [ ] Repeat the complete bhyve loader/early-`rc` acceptance test when VT-x is
+  available.
+
+`make` builds both static binaries. `mkbootscreen.py` generated a visually
+reviewed 480x200 frame with 70 solid accent glyph pixels, no square or ink
+header, and the seven unchanged icons. The full-frame pixel checker accepts the
+reference, and source assertions confirm that the daemon and generator share
+the title, coordinates and colour. The host ESP and installed assets were not
+changed.
+
+The complete bsdloader `make all` remains unverified because this BE has no
+Pillow installation for the unrelated menu glyph generator. The changed
+bootscreen generator has no third-party dependency and was run directly.
+Bhyve validation is still blocked by firmware-disabled VT-x.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.

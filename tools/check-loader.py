@@ -98,10 +98,11 @@ def main():
     icon_mismatches = 0
     ink = (0xE8, 0xE6, 0xDF)
     if args.early:
-        # Solid glyphs survive VNC rounding; antialiasing and background
-        # rectangles are not stable across the efidrm SETCRTC transition.
-        samples = ((x, y) for y in range(m["row_y"]) for x in range(200, ew)
-                   if expected_rgb(x, y) == ink)
+        # Solid glyphs survive VNC rounding; antialiasing is not stable across
+        # the efidrm SETCRTC transition.
+        accent = (0xFF, 0xB0, 0x00)
+        samples = ((x, y) for y in range(m["row_y"]) for x in range(ew)
+                   if expected_rgb(x, y) == accent)
     else:
         samples = ((x, y) for y in range(eh) for x in range(ew))
     for x, y in samples:

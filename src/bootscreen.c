@@ -296,13 +296,11 @@ countdown(double t)
 static void
 draw_header(int bx, int by)
 {
-	char title[] = "F R E E B S D";
+	char title[] = "Este Workstation";
 	int width = cells(title) * CELL_W;
-	int x = bx + (BOX_W - width - 44) / 2;
+	int x = bx + (BOX_W - width) / 2;
 
-	fill(x, by + 44, 26, 26, ACCENT);
-	fill(x + 9, by + 53, 9, 9, GROUND);
-	text(x + 44, by + 43, title, INK, 0);
+	text(x, by + 43, title, ACCENT, 0);
 }
 
 static void

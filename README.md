@@ -24,7 +24,8 @@ make
 ```
 
 This builds `bootscreen` (the display daemon) and `bootscreenctl` (the IPC
-client). `src/assets.h` contains the checked-in Este-derived glyphs and icons;
+client). The shared header is `Este Workstation` in πWM's `#FFB000` yellow.
+`src/assets.h` contains the checked-in Este-derived glyphs and icons;
 `include/efidrm_abi.h` is the vendored native DRM ABI.
 
 ## Test in bhyve

@@ -47,9 +47,12 @@ still fall back. The patch is not required merely to run the early-`rc` daemon,
 and the bhyve installer replaces only the guest ESP's loader.
 
 `mkbootscreen.py` reads `src/assets.h` and generates the loader's initial PNG
-from the same glyph and icon masks as the daemon. The 480x200 panel is centred
-at the same coordinates and has only the machine icon lit. The bootscreen path
-arms `boot_mutemsgs`, not `boot_mute`: the latter makes a `vt`-capable kernel
+from the same glyph and icon masks as the daemon. Both paths centre `Este
+Workstation` at the same coordinates in πWM's `#FFB000` accent, with no separate
+emblem. The early-frame checker samples the solid accent glyph pixels. The
+480x200 panel is centred at the same coordinates and has only the machine icon
+lit. The bootscreen path arms `boot_mutemsgs`, not `boot_mute`: the latter makes
+a `vt`-capable kernel
 draw its built-in FreeBSD logo and later forces a console redraw.
 `boot_mutemsgs` suppresses messages without entering that splash path. It also
 sets `hw.syscons.disable=1`, which marks the UEFI VT framebuffer backends
