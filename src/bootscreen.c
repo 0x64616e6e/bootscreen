@@ -916,6 +916,11 @@ screen_main(void)
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGTERM, terminate);
 	signal(SIGINT, terminate);
+	if (mkdir("/var/run/bootscreen", 0700) < 0 && errno != EEXIST) {
+		fprintf(stderr, "bootscreen: cannot create runtime directory: %s\n",
+		    strerror(errno));
+		return (1);
+	}
 	event_log = fopen("/var/run/bootscreen/events.log", "a");
 	stage[0].state = S_OK;
 	stage[0].since = now();

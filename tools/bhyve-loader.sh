@@ -175,7 +175,7 @@ wait_frame early "$results/loader-early-rc.png"
 wait_ssh
 wait_handoff
 
-guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mute)" = YES ]; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
+guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mutemsgs)" = YES ]; [ "$(kenv boot_mute)" != YES ]; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
 python3 "$root/tools/vnc-capture.py" "$results/loader-handoff.png"
 
 guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf'

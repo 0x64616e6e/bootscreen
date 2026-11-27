@@ -60,11 +60,12 @@ loader against the generated 480x200 reference, then checks solid title glyphs
 and exact icon state/geometry in the real early-`rc` frame. The guest reports
 `release=15.1-RELEASE`, `be=efidrmtest/ROOT/default`, `disk=efidrmtest` (the
 ZFS pool), and `gop=1920x1080x32`; the event log contains the same values.
-`boot_mute=YES`, the kernel `splash` variable is absent, and πWM replaces the
-CRTC normally. The test builds and installs the optional EFI graphics override
-only in the guest. `tools/bhyve-rc.sh` also passes the normal, forced-failure
-and restored boots, and `tools/bhyve-slice.sh` passes scenarios 1, 6, 7 and 11
-on the final source. No host boot files or services changed.
+`boot_mutemsgs=YES`, `boot_mute` is not enabled, the kernel `splash` variable is
+absent, and πWM replaces the CRTC normally. The test builds and installs the
+optional EFI graphics override only in the guest. `tools/bhyve-rc.sh` also
+passes the normal, forced-failure and restored boots, and
+`tools/bhyve-slice.sh` passes scenarios 1, 6, 7 and 11 on the final source. The
+guest test itself does not alter host boot files.
 
 ## Host rehearsal — prepared 2026-11-27
 
@@ -73,9 +74,15 @@ on the final source. No host boot files or services changed.
 - [x] Preserve the stock EFI loader and leave the ESP unchanged.
 - [x] Keep the bhyve-only graphics override out of the host configuration.
 - [x] Verify service ordering, file modes and Lua syntax without starting over πWM.
-- [ ] Reboot and verify loader pixels, `kenv`, early-`rc` events and πWM hand-off.
+- [ ] Reboot and verify a clean loader-to-πWM sequence without `vt` splash/noise.
 
-No automatic host reboot was performed. Host boot verification remains pending.
+The first host boot reached πWM with correct release, boot-environment, pool
+and GOP metadata. It exposed two host-only issues: `boot_mute` activated the
+kernel's built-in `vt` logo and redraw path, and opening the event log before
+creating its runtime directory lost the log. The source now uses
+`boot_mutemsgs` and creates the directory first; the complete bhyve loader
+acceptance test passes again. The fixes are installed on the host, but clean
+physical-display verification remains pending.
 
 ## Later
 

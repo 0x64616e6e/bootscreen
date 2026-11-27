@@ -48,9 +48,12 @@ and the bhyve installer replaces only the guest ESP's loader.
 
 `mkbootscreen.py` reads `src/assets.h` and generates the loader's initial PNG
 from the same glyph and icon masks as the daemon. The 480x200 panel is centred
-at the same coordinates and has only the machine icon lit. No `vt` splash or
-kernel patch is used. Between kernel entry and early `rc`, this is a static
-frame; meaningful kernel-phase events would require separate kernel
+at the same coordinates and has only the machine icon lit. The bootscreen path
+arms `boot_mutemsgs`, not `boot_mute`: the latter makes a `vt`-capable kernel
+draw its built-in FreeBSD logo and later forces a console redraw.
+`boot_mutemsgs` suppresses messages without entering that splash path. No `vt`
+splash or kernel patch is used. Between kernel entry and early `rc`, this is a
+static frame; meaningful kernel-phase events would require separate kernel
 instrumentation.
 
 Immediately before every boot through the wrapped stock boot path, the loader
