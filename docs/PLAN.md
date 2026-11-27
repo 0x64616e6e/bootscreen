@@ -105,7 +105,8 @@ installed on the host, but its physical no-VT boot remains to be verified.
 - [x] Build the kernel outside `/usr/src` and the installed host kernel.
 - [x] Add a repeatable guest-only install hook that preserves the stock kernel.
 - [x] Pass loader, metadata, early-`rc`, πWM and kernel-identity checks in bhyve.
-- [ ] Install a one-shot host test with automatic GENERIC rollback.
+- [x] Install `/boot/kernel.piwm` and arm one-shot boot with GENERIC rollback.
+- [ ] Reboot and verify PIWM, πWM and absent VT devices on the physical host.
 
 **Build verification.** FreeBSD's native `buildkernel` completed successfully in
 837 seconds. The resulting 28 MB FreeBSD amd64 ELF has SHA-256
@@ -123,6 +124,14 @@ captured πWM greeter is clean after a real CRTC hand-off. The guest reports
 `kern.ident=PIWM`, has neither `/dev/ttyv0` nor `/dev/consolectl`, runs no
 seatd, and retains a non-empty `/boot/kernel/kernel.stock`. No host kernel or
 ESP file has changed. Physical host verification remains pending.
+
+**Host preparation.** `doas make installkernel INSTKERNNAME=kernel.piwm`
+installed the complete 84 MB alternate kernel directory with ZFS modules. Its
+kernel SHA-256 matches the tested image, and the GENERIC kernel hash is
+unchanged. `/boot/nextboot.conf` contains `kernel="kernel.piwm"`; the host is
+still running GENERIC and has not been rebooted. An initial `KODIR` attempt was
+rejected by FreeBSD's pkgbase safety check before installing anything, so the
+documented command uses the supported `INSTKERNNAME` mechanism instead.
 
 ## Host rehearsal — prepared 2026-11-27
 
