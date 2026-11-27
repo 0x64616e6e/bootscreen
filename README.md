@@ -6,7 +6,8 @@ CRTC-based hand-off to πWM. No Linux compatibility layer, initramfs, Plymouth,
 ZFSBootMenu or kernel `vt` patch is used.
 
 Status: **vertical slice, real `rc` integration and loader hand-off verified in
-bhyve; not installed on the host**. Static FreeBSD binaries pass scenarios 1,
+bhyve; installed on the host for a reboot test, with host boot verification
+pending**. Static FreeBSD binaries pass scenarios 1,
 6, 7 and 11, and a real boot produces per-script events, network/display stages
 and a correct πWM hand-off. The native Lua loader draws the same initial frame
 and exports release, boot environment, disk/pool and GOP metadata through

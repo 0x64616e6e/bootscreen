@@ -66,6 +66,17 @@ only in the guest. `tools/bhyve-rc.sh` also passes the normal, forced-failure
 and restored boots, and `tools/bhyve-slice.sh` passes scenarios 1, 6, 7 and 11
 on the final source. No host boot files or services changed.
 
+## Host rehearsal — prepared 2026-11-27
+
+- [x] Back up the existing host loader and `rc` configuration.
+- [x] Install static binaries, native `rc` producers and kaiseki assets.
+- [x] Preserve the stock EFI loader and leave the ESP unchanged.
+- [x] Keep the bhyve-only graphics override out of the host configuration.
+- [x] Verify service ordering, file modes and Lua syntax without starting over πWM.
+- [ ] Reboot and verify loader pixels, `kenv`, early-`rc` events and πWM hand-off.
+
+No automatic host reboot was performed. Host boot verification remains pending.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
