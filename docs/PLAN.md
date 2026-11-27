@@ -96,17 +96,17 @@ early-`rc` frame and a clean greeter in
 
 **Verification.** The complete `tools/bhyve-loader.sh` suite passes. πWM
 replaces bootscreen's CRTC at 130.48 seconds after all real services complete;
-`/dev/ttyv0` does not exist and seatd is not running. The configuration is
-installed on the host, but its physical no-VT boot remains to be verified.
+`/dev/ttyv0` does not exist and seatd is not running. Physical host verification
+is recorded in the PIWM kernel milestone below.
 
-## PIWM kernel without console backends — verified in bhyve 2026-11-27
+## PIWM kernel without console backends — verified in bhyve and on host 2026-11-27
 
 - [x] Derive `PIWM` from GENERIC without VT, VGA, syscons or splash backends.
 - [x] Build the kernel outside `/usr/src` and the installed host kernel.
 - [x] Add a repeatable guest-only install hook that preserves the stock kernel.
 - [x] Pass loader, metadata, early-`rc`, πWM and kernel-identity checks in bhyve.
 - [x] Install `/boot/kernel.piwm` and arm one-shot boot with GENERIC rollback.
-- [ ] Reboot and verify PIWM, πWM and absent VT devices on the physical host.
+- [x] Reboot and verify PIWM, πWM and absent VT devices on the physical host.
 
 **Build verification.** FreeBSD's native `buildkernel` completed successfully in
 837 seconds. The resulting 28 MB FreeBSD amd64 ELF has SHA-256
@@ -122,25 +122,35 @@ that exact image. The loader matches the reference pixels; early-`rc` shows the
 correct release, pool, boot environment and 1920x1080x32 GOP metadata; and the
 captured πWM greeter is clean after a real CRTC hand-off. The guest reports
 `kern.ident=PIWM`, has neither `/dev/ttyv0` nor `/dev/consolectl`, runs no
-seatd, and retains a non-empty `/boot/kernel/kernel.stock`. No host kernel or
-ESP file has changed. Physical host verification remains pending.
+seatd, and retains a non-empty `/boot/kernel/kernel.stock`. That guest run did
+not change the host kernel or ESP.
 
 **Host preparation.** `doas make installkernel INSTKERNNAME=kernel.piwm`
 installed the complete 84 MB alternate kernel directory with ZFS modules. Its
 kernel SHA-256 matches the tested image, and the GENERIC kernel hash is
-unchanged. `/boot/nextboot.conf` contains `kernel="kernel.piwm"`; the host is
-still running GENERIC and has not been rebooted. An initial `KODIR` attempt was
-rejected by FreeBSD's pkgbase safety check before installing anything, so the
-documented command uses the supported `INSTKERNNAME` mechanism instead.
+unchanged. `/boot/nextboot.conf` contained `kernel="kernel.piwm"` before the
+test boot. An initial `KODIR` attempt was rejected by FreeBSD's pkgbase safety
+check before installing anything, so the documented command uses the supported
+`INSTKERNNAME` mechanism instead.
 
-## Host rehearsal — prepared 2026-11-27
+**Physical host verification.** The one-shot boot runs `kern.ident=PIWM` from
+`/boot/kernel.piwm/kernel`; the nextboot file was consumed. `/dev/ttyv0` and
+`/dev/consolectl` are absent, `conscontrol` lists only serial `ttyu0`, and no
+seatd process exists. The event log records correct 1920x1080x32, release, pool
+and boot-environment metadata followed by πWM's CRTC replacement at 17.00
+seconds. Only the `_greetd` πWM process has `/dev/dri/card0` open. The user
+confirmed a clean physical greeter without noise, ghosting, scaling faults or
+leaked kernel text. One optional efidrm ioctl, `0xc06864ce`, remains
+unimplemented but did not prevent the greeter from starting.
+
+## Host rehearsal — verified 2026-11-27
 
 - [x] Back up the existing host loader and `rc` configuration.
 - [x] Install static binaries, native `rc` producers and kaiseki assets.
 - [x] Preserve the stock EFI loader and leave the ESP unchanged.
 - [x] Keep the bhyve-only graphics override out of the host configuration.
 - [x] Verify service ordering, file modes and Lua syntax without starting over πWM.
-- [ ] Reboot and verify a clean loader-to-πWM sequence without `vt` splash/noise.
+- [x] Reboot and verify a clean loader-to-πWM sequence without `vt` splash/noise.
 
 The first host boot reached πWM with correct release, boot-environment, pool
 and GOP metadata. It exposed two host-only issues: `boot_mute` activated the
@@ -152,11 +162,12 @@ log and handed off at 17.11 seconds, but stock syslog destinations could still
 write kernel warnings over πWM despite `kern.consmute=1`. The host now sends
 those warnings and emergencies to `/var/log/console.log`; syslogd was restarted,
 a warning-route self-test reached the file, and no process has `/dev/console`
-open. This runtime fix is active without another reboot. Clean visual
-confirmation remains pending.
+open. The subsequent PIWM boot confirmed a clean physical greeter, as recorded
+above.
 
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
 2. ZFS health counting, recovery and fallback policy (separate component).
-3. Host installation only after the agreed guest acceptance matrix passes.
+3. Decide whether to promote the one-shot `/boot/kernel.piwm` to the default.
+4. Identify and implement efidrm ioctl `0xc06864ce` if a native client needs it.
