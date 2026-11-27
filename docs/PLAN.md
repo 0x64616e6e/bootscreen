@@ -183,25 +183,26 @@ a warning-route self-test reached the file, and no process has `/dev/console`
 open. The subsequent PIWM boot confirmed a clean physical greeter, as recorded
 above.
 
-## Este Workstation branding — generated frame verified 2026-11-28
+## Este Workstation branding — verified in bhyve 2026-11-28
 
 - [x] Replace the square and spaced FreeBSD title in both production paths.
 - [x] Centre `Este Workstation` in πWM's `#FFB000` accent.
-- [x] Build the native daemon and validate the generated loader PNG.
-- [ ] Repeat the complete bhyve loader/early-`rc` acceptance test when VT-x is
-  available.
+- [x] Build the native daemon and complete loader asset set.
+- [x] Pass the complete bhyve loader/early-`rc` acceptance test.
 
-`make` builds both static binaries. `mkbootscreen.py` generated a visually
-reviewed 480x200 frame with 70 solid accent glyph pixels, no square or ink
-header, and the seven unchanged icons. The full-frame pixel checker accepts the
-reference, and source assertions confirm that the daemon and generator share
-the title, coordinates and colour. The host ESP and installed assets were not
+`make` builds both static binaries. With `py312-pillow` installed, bsdloader's
+`make all` and `make loader` complete, and `tools/bhyve-loader.sh` passes the
+full loader-pixel comparison, early-`rc` yellow-glyph and exact icon checks,
+all four `kenv` and event-log assertions, and the πWM hand-off. The verified
+guest values remain `15.1-RELEASE`, `efidrmtest/ROOT/default`, pool
+`efidrmtest`, and `1920x1080x32`. The captured loader, early-`rc` and greeter
+frames were visually reviewed. The host ESP and installed assets were not
 changed.
 
-The complete bsdloader `make all` remains unverified because this BE has no
-Pillow installation for the unrelated menu glyph generator. The changed
-bootscreen generator has no third-party dependency and was run directly.
-Bhyve validation is still blocked by firmware-disabled VT-x.
+Before the guest run, `mkbootscreen.py` generated a 480x200 reference with 70
+solid accent glyph pixels, no square or ink header, and seven unchanged icons.
+Source assertions confirmed that the daemon and generator share the title,
+coordinates and colour.
 
 ## Later
 
