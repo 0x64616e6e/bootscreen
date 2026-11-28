@@ -396,6 +396,15 @@ the real host boot and hand-off, not a subjective menu-navigation test. No
 persistent promotion was performed, and the independent stock entry remains
 active and second in BootOrder.
 
+The user reviewed the real graphical menu: navigation felt responsive with no
+flicker. Only initial loading appeared to have a low frame rate, accepted for
+this milestone. A separate early-`rc` observation identified that
+`draw_icons()` suppresses every current stage's text for its first three
+seconds, even when producers have already supplied text. The proposed minimal
+correction is to show nonempty stage text immediately and delay only the
+"waiting for..." fallback. No renderer change has been made for that observation
+yet.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
