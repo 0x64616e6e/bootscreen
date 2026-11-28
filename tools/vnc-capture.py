@@ -2,7 +2,8 @@
 import socket
 import struct
 import sys
-import zlib
+
+from PIL import Image
 
 
 def read_exact(sock, size):
@@ -13,10 +14,6 @@ def read_exact(sock, size):
             raise RuntimeError("VNC connection closed")
         data.extend(chunk)
     return bytes(data)
-
-
-def png_chunk(kind, data):
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
 
 
 sock = socket.create_connection(("127.0.0.1", 5900), timeout=10)
@@ -42,23 +39,14 @@ message_type = read_exact(sock, 1)[0]
 if message_type != 0:
     raise RuntimeError(f"unexpected VNC message {message_type}")
 _, rectangles = struct.unpack(">BH", read_exact(sock, 3))
-pixels = bytearray(width * height * 3)
+image = Image.new("RGB", (width, height))
 for _ in range(rectangles):
     x, y, w, h, encoding = struct.unpack(">HHHHi", read_exact(sock, 12))
     if encoding != 0:
         raise RuntimeError(f"unexpected VNC encoding {encoding}")
     raw = read_exact(sock, w * h * 4)
-    for row in range(h):
-        for col in range(w):
-            src = (row * w + col) * 4
-            dst = ((y + row) * width + x + col) * 3
-            pixels[dst:dst + 3] = (raw[src + 2], raw[src + 1], raw[src])
-rows = b"".join(b"\x00" + pixels[y * width * 3:(y + 1) * width * 3] for y in range(height))
-png = b"\x89PNG\r\n\x1a\n"
-png += png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-png += png_chunk(b"IDAT", zlib.compress(rows, 6))
-png += png_chunk(b"IEND", b"")
+    tile = Image.frombytes("RGB", (w, h), raw, "raw", "BGRX")
+    image.paste(tile, (x, y))
 out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/efidrm-bhyve/vnc.png"
-with open(out, "wb") as f:
-    f.write(png)
+image.save(out)
 print(f"{name}: {width}x{height} -> {out}")

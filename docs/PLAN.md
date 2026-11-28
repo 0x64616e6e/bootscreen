@@ -286,8 +286,8 @@ menu model or stock actions. Other scales and host deployment remain untested.
 - [x] Preserve the specialized row renderer and all Lua/stock menu behavior.
 - [x] Add independent `kaiseki_c_regions="NO"` fallback and warm-cache navigation.
 - [x] Pass both complete suites and obtain twelve pixel-identical capture pairs.
-- [ ] Instrument view/layout/cache/composition/blit costs before more optimization.
-- [ ] Do not stage a host performance BE until navigation is acceptably fast.
+- [x] Instrument view/layout/cache/composition/blit costs before more optimization.
+- [ ] Keep host BE deployment as a separate, explicitly requested validation step.
 
 The final generic-C and pure-Lua runs both passed loader pixels, all real menu
 transitions, quiet return, metadata, early-`rc` and πWM hand-off. Every one of
@@ -316,6 +316,34 @@ composer; do not deploy it as a performance solution. The next step is direct
 instrumentation of view construction, Lua layout, cache fills, composition and
 `gfxfb_blt()` to establish where the remaining seconds are spent. The host boot
 configuration and existing branding BE remain unchanged.
+
+## Loader profiling and benchmark correction — verified 2026-11-28
+
+- [x] Add opt-in native TSC counters for Lua view/layout/total render time.
+- [x] Separately count PNG cache, composition/shadow, and `gfxfb_blt()` cycles.
+- [x] Preserve all 19 frames by continuing the navigated VM in profile mode.
+- [x] Replace Python per-pixel VNC conversion with Pillow's native BGRX decoder.
+- [x] Repeat both C-region and pure-Lua full acceptance suites with fast capture.
+- [x] Correct the earlier interpretation that external capture latency was render time.
+
+`kaiseki_profile="YES"` is off by default. `BOOTSCREEN_PROFILE=YES` collects the
+cumulative `kaiseki_profile_latest` record and the guest TSC frequency after a
+real πWM hand-off. The final C run records 19 frames, 4,759 cache hits, 253
+misses and 230 blits. Its internal costs are 635.374 ms cache, 116.393 ms
+composition, 20.549 ms blitting, 66.025 ms view construction, 35.984 ms Lua
+layout and 50.570 ms other/dispatch: 924.895 ms total, about 49 ms per frame.
+
+With corrected VNC capture, warm arrows take 1.827/1.721 seconds with C versus
+3.248/3.042 with Lua. The complete external scenario falls from 47.495 to
+29.233 seconds (38%); quiet return falls from 10.692 to 5.832 seconds. External
+numbers still include key injection, two captures and a 0.5-second debounce.
+Both final suites pass and all twelve capture pairs are pixel-identical.
+
+No further renderer optimization is justified by the current profile. The native
+C composer is ready for a separate host boot-environment validation if
+explicitly requested. No host files or boot selections were changed.
+
+The full stage/transition tables are in `../bsdloader/menu/REPORT.md`.
 
 ## Host branding deployment — staged 2026-11-28
 

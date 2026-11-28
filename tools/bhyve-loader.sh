@@ -217,6 +217,7 @@ EOF
 guest 'chmod 555 /etc/rc.d/bootscreen_test_hold && printf "%s\n" "efi_force_graphics=\"YES\"" "exec=\"efi-autoresizecons\"" "kaiseki_menu_delay=\"120\"" "kaiseki_gop=\"force\"" "bootscreen_debug=\"YES\"" >/boot/loader.conf.d/bootscreen-test.conf'
 guest "printf '%s\n' 'kaiseki_c_rows=\"${BOOTSCREEN_C_ROWS:-YES}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
 guest "printf '%s\n' 'kaiseki_c_regions=\"${BOOTSCREEN_C_REGIONS:-${BOOTSCREEN_C_ROWS:-YES}}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
+guest "printf '%s\n' 'kaiseki_profile=\"${BOOTSCREEN_PROFILE:-NO}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
 guest 'bectl create mockup-recovery >/dev/null 2>&1 || true'
 stop_vm
 
@@ -256,13 +257,18 @@ menu_capture power "Restart the machine"
 menu_key esc
 menu_key esc
 menu_capture quiet-return quiet
-stop_vm
 
-echo "continue boot: first menu action reaches early rc"
-run_vm
-wait_frame loader "$results/loader-initial.png"
-menu_key space
-menu_key enter
+if [ "${BOOTSCREEN_PROFILE:-NO}" = YES ]; then
+	echo "continue boot: preserve navigation profiles through early rc"
+	menu_key enter
+else
+	stop_vm
+	echo "continue boot: first menu action reaches early rc"
+	run_vm
+	wait_frame loader "$results/loader-initial.png"
+	menu_key space
+	menu_key enter
+fi
 
 echo "early-rc frame: same geometry, disk and system lit by real metadata"
 wait_frame early "$results/loader-early-rc.png"
@@ -274,6 +280,10 @@ if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
 fi
 
 guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; ! kenv kaiseki_menu_error >/dev/null 2>&1; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mutemsgs)" = YES ]; [ "$(kenv boot_mute)" != YES ]; [ "$(kenv hw.syscons.disable)" = 1 ]; test ! -e /dev/ttyv0; ! pgrep -x seatd >/dev/null 2>&1; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
+if [ "${BOOTSCREEN_PROFILE:-NO}" = YES ]; then
+	guest 'set -e; printf "tsc_hz=%s\n" "$(sysctl -n machdep.tsc_freq)"; kenv kaiseki_profile; kenv kaiseki_profile_state; kenv kaiseki_profile_latest' >"$results/menu-profile.log"
+	cat "$results/menu-profile.log"
+fi
 python3 "$root/tools/vnc-capture.py" "$results/loader-handoff.png"
 
 guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf'
