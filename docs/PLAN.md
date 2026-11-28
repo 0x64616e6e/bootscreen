@@ -219,6 +219,20 @@ glyphs/icons, all metadata assertions and πWM hand-off. Main, kernel, BE,
 options, recovery, power, quiet-return and greeter captures were reviewed.
 The host's previous branding BE has not been promoted.
 
+### Rendering performance — C backend justified (2026-11-28)
+
+`tools/bhyve-loader.sh` now records keypress-to-changed-stable-frame latency.
+Measured transitions were 13.091, 8.548, 12.811, 10.221, 7.706 and 8.162
+seconds, plus 8.288 seconds for quiet-screen return. The complete loader,
+menu, metadata, early-`rc` and πWM suite passed, but navigation is not
+responsive.
+
+The 135-string PNG cache was measured and rejected: it added assets and build
+time without making the menu usable. It has been removed. In-place repaint
+remains to avoid erase-before-text flicker. A 5–8 day C-backend spike is
+justified: compose text and rows in memory, preserve the Lua menu and stock
+handlers, and update a completed region with one `gfxfb_blt()` call.
+
 The verified Lua and image assets were then installed in the existing
 `este-branding-c5a6b74` BE, which was already running as `/`. Its daemon and
 efidrm module were left unchanged. The staged `menu.lua` has SHA-256

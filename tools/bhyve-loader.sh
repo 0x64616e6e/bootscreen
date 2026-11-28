@@ -9,6 +9,7 @@ assets=$loader/build/boot/images/kaiseki/bootscreen
 address=192.168.56.2
 opts="-o BatchMode=yes -o ConnectTimeout=2 -o StrictHostKeyChecking=no -o UserKnownHostsFile=$work/known_hosts"
 vm_pid=
+menu_last_sum=
 
 mkdir -p "$results"
 rm -f "$results"/loader-attempt-*.png "$results"/early-attempt-*.png \
@@ -137,25 +138,27 @@ wait_frame()
 
 menu_key()
 {
+	menu_started=$(python3 -c 'import time; print(time.monotonic())')
 	python3 "$root/tools/vnc-key.py" "$1"
-	sleep 3
 }
 
 menu_capture()
 {
 	local previous= candidate= sum=
 	candidate="$results/menu-$1-candidate.png"
-	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
 		python3 "$root/tools/vnc-capture.py" "$candidate" >/dev/null
 		sum=$(sha256sum "$candidate")
-		if [ "$previous" = "$sum" ]; then
+		if [ "$sum" != "$menu_last_sum" ] && [ "$previous" = "$sum" ]; then
 			mv "$candidate" "$results/menu-$1.png"
+			menu_last_sum="$sum"
+			python3 -c 'import sys,time; print("MENU_TIMING %s %.3fs" % (sys.argv[1], time.monotonic() - float(sys.argv[2])))' "$1" "$menu_started"
 			return 0
 		fi
 		previous="$sum"
-		sleep 2
+		sleep 0.5
 	done
-	echo "menu frame did not stabilize: $1" >&2
+	echo "menu frame did not change and stabilize: $1" >&2
 	return 1
 }
 
