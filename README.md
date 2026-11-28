@@ -59,7 +59,8 @@ tools/bhyve-loader.sh
 ```
 
 This checks the loader's initial frame against the PNG generated from the same
-C masks, observes the real early-`rc` metadata frame, asserts all four `kenv`
+C masks, exercises the native two-pane administration menu and quiet-screen
+return, observes the real early-`rc` metadata frame, asserts all four `kenv`
 values and verifies the final πWM hand-off. `BOOTSCREEN_LOADER_DIR` overrides
 the bsdloader checkout. The kaiseki build uses Pillow for its menu font assets;
 the bootscreen frame generator and runtime need no third-party modules.

@@ -11,7 +11,8 @@ opts="-o BatchMode=yes -o ConnectTimeout=2 -o StrictHostKeyChecking=no -o UserKn
 vm_pid=
 
 mkdir -p "$results"
-rm -f "$results"/loader-attempt-*.png "$results"/early-attempt-*.png
+rm -f "$results"/loader-attempt-*.png "$results"/early-attempt-*.png \
+    "$results"/menu-*.png
 if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
 	cp "$BOOTSCREEN_KERNEL" "$results/kernel-under-test"
 fi
@@ -134,6 +135,30 @@ wait_frame()
 	return 1
 }
 
+menu_key()
+{
+	python3 "$root/tools/vnc-key.py" "$1"
+	sleep 3
+}
+
+menu_capture()
+{
+	local previous= candidate= sum=
+	candidate="$results/menu-$1-candidate.png"
+	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+		python3 "$root/tools/vnc-capture.py" "$candidate" >/dev/null
+		sum=$(sha256sum "$candidate")
+		if [ "$previous" = "$sum" ]; then
+			mv "$candidate" "$results/menu-$1.png"
+			return 0
+		fi
+		previous="$sum"
+		sleep 2
+	done
+	echo "menu frame did not stabilize: $1" >&2
+	return 1
+}
+
 cleanup()
 {
 	guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf' 2>/dev/null || true
@@ -170,12 +195,46 @@ bootscreen_test_hold_start() { sleep 120; }
 run_rc_command "$1"
 EOF
 guest 'chmod 555 /etc/rc.d/bootscreen_test_hold && printf "%s\n" "efi_force_graphics=\"YES\"" "exec=\"efi-autoresizecons\"" "kaiseki_menu_delay=\"120\"" "kaiseki_gop=\"force\"" "bootscreen_debug=\"YES\"" >/boot/loader.conf.d/bootscreen-test.conf'
+guest 'bectl create mockup-recovery >/dev/null 2>&1 || true'
 stop_vm
 
 echo "loader frame: same pixels as the generated bootscreen reference"
 run_vm
 wait_frame loader "$results/loader-initial.png"
-python3 "$root/tools/vnc-key.py" enter
+
+echo "administration menu: mockup views, navigation and quiet-screen return"
+menu_key space
+menu_capture main
+menu_key down
+menu_key enter
+menu_capture kernel
+menu_key esc
+menu_key down
+menu_key enter
+menu_capture boot-environments
+menu_key esc
+menu_key down
+menu_key enter
+menu_capture options
+menu_key esc
+menu_key down
+menu_key down
+menu_key enter
+menu_capture recovery
+menu_key esc
+menu_key down
+menu_key enter
+menu_capture power
+menu_key esc
+menu_key esc
+menu_capture quiet-return
+stop_vm
+
+echo "continue boot: first menu action reaches early rc"
+run_vm
+wait_frame loader "$results/loader-initial.png"
+menu_key space
+menu_key enter
 
 echo "early-rc frame: same geometry, disk and system lit by real metadata"
 wait_frame early "$results/loader-early-rc.png"
@@ -186,10 +245,10 @@ if [ -n "${BOOTSCREEN_KERNEL:-}" ]; then
 	guest 'set -eu; [ "$(sysctl -n kern.ident)" = PIWM ]; [ -s /boot/kernel/kernel.stock ]; [ ! -e /dev/consolectl ]; printf "kernel: %s\n" "$(sysctl -n kern.ident)"'
 fi
 
-guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mutemsgs)" = YES ]; [ "$(kenv boot_mute)" != YES ]; [ "$(kenv hw.syscons.disable)" = 1 ]; test ! -e /dev/ttyv0; ! pgrep -x seatd >/dev/null 2>&1; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
+guest 'kenv bootscreen.loader_state 2>/dev/null || true; set -eu; ! kenv kaiseki_menu_error >/dev/null 2>&1; release=$(kenv bootscreen.release); be=$(kenv bootscreen.be); disk=$(kenv bootscreen.disk); gop=$(kenv bootscreen.gop); [ "$(kenv boot_mutemsgs)" = YES ]; [ "$(kenv boot_mute)" != YES ]; [ "$(kenv hw.syscons.disable)" = 1 ]; test ! -e /dev/ttyv0; ! pgrep -x seatd >/dev/null 2>&1; ! kenv splash >/dev/null 2>&1; [ "$release" = "$(freebsd-version)" ]; [ "$gop" = 1920x1080x32 ]; [ "$disk" = "${be%%/*}" ]; grep -F "loader display: $gop" /var/run/bootscreen/events.log; grep -F "the boot disk: $disk" /var/run/bootscreen/events.log; grep -F "system: $be" /var/run/bootscreen/events.log; grep -F "starting services · $release" /var/run/bootscreen/events.log; printf "kenv: release=%s be=%s disk=%s gop=%s\n" "$release" "$be" "$disk" "$gop"'
 python3 "$root/tools/vnc-capture.py" "$results/loader-handoff.png"
 
 guest 'rm -f /etc/rc.d/bootscreen_test_hold /boot/loader.conf.d/bootscreen-test.conf'
 stop_vm
 
-echo "PASS: loader pixels, metadata hand-off, early-rc frame and piwm hand-off"
+echo "PASS: loader pixels, administration menu, metadata hand-off, early-rc frame and piwm hand-off"

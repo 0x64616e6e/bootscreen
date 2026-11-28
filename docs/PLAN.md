@@ -204,6 +204,21 @@ solid accent glyph pixels, no square or ink header, and seven unchanged icons.
 Source assertions confirmed that the daemon and generator share the title,
 coordinates and colour.
 
+## Native mockup administration menu — verified in bhyve 2026-11-28
+
+- [x] Port the yellow wordmark, two-pane layout, breadcrumbs and detail panel.
+- [x] Preserve stock boot/kernel/BE/options/display/recovery handlers.
+- [x] Add native recovery and power-off submenus and quiet-screen return.
+- [x] Exercise every view and an isolated Continue boot in bhyve.
+
+`tools/bhyve-loader.sh` now includes administration-menu navigation and rejects
+any `kaiseki_menu_error`. It creates a guest-only second BE for the BE row,
+waits for stable full-frame captures, and tests Continue from a fresh loader
+boot. The complete suite passes loader pixels, menu navigation, early-`rc`
+glyphs/icons, all metadata assertions and πWM hand-off. Main, kernel, BE,
+options, recovery, power, quiet-return and greeter captures were reviewed.
+The host's previous branding BE has not been promoted.
+
 ## Host branding deployment — staged 2026-11-28
 
 `este-branding-c5a6b74` was created from the validated `efidrm-1068eb3` BE.
