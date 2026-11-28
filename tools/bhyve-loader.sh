@@ -144,21 +144,38 @@ menu_key()
 
 menu_capture()
 {
-	local previous= candidate= sum=
+	local previous= candidate= sum= valid=
 	candidate="$results/menu-$1-candidate.png"
-	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
+	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60; do
 		python3 "$root/tools/vnc-capture.py" "$candidate" >/dev/null
 		sum=$(sha256sum "$candidate")
-		if [ "$sum" != "$menu_last_sum" ] && [ "$previous" = "$sum" ]; then
+		valid=
+		if [ "$2" = quiet ]; then
+			if python3 "$root/tools/check-loader.py" "$assets/initial.png" \
+			    "$candidate" --metrics "$assets/metrics.lua" \
+			    >"$results/menu-check.log" 2>&1; then
+				valid=yes
+			fi
+		elif python3 "$root/tools/check-menu.py" "$candidate" --assets "$assets/.." \
+		    --text "$2" >"$results/menu-check.log" 2>&1; then
+			valid=yes
+		fi
+		if [ -n "$valid" ] && [ "$sum" != "$menu_last_sum" ] && [ "$previous" = "$sum" ]; then
 			mv "$candidate" "$results/menu-$1.png"
 			menu_last_sum="$sum"
+			cat "$results/menu-check.log"
 			python3 -c 'import sys,time; print("MENU_TIMING %s %.3fs" % (sys.argv[1], time.monotonic() - float(sys.argv[2])))' "$1" "$menu_started"
 			return 0
 		fi
-		previous="$sum"
+		if [ -n "$valid" ]; then
+			previous="$sum"
+		else
+			previous=
+		fi
 		sleep 0.5
 	done
-	echo "menu frame did not change and stabilize: $1" >&2
+	cat "$results/menu-check.log" >&2
+	echo "completed menu frame did not change and stabilize: $1" >&2
 	return 1
 }
 
@@ -198,6 +215,7 @@ bootscreen_test_hold_start() { sleep 120; }
 run_rc_command "$1"
 EOF
 guest 'chmod 555 /etc/rc.d/bootscreen_test_hold && printf "%s\n" "efi_force_graphics=\"YES\"" "exec=\"efi-autoresizecons\"" "kaiseki_menu_delay=\"120\"" "kaiseki_gop=\"force\"" "bootscreen_debug=\"YES\"" >/boot/loader.conf.d/bootscreen-test.conf'
+guest "printf '%s\n' 'kaiseki_c_rows=\"${BOOTSCREEN_C_ROWS:-YES}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
 guest 'bectl create mockup-recovery >/dev/null 2>&1 || true'
 stop_vm
 
@@ -207,30 +225,32 @@ wait_frame loader "$results/loader-initial.png"
 
 echo "administration menu: mockup views, navigation and quiet-screen return"
 menu_key space
-menu_capture main
+menu_capture main "Boot the selected system"
 menu_key down
+menu_capture main-kernel "Choose a kernel for this boot"
+menu_key down
+menu_capture main-boot-environments "Select a ZFS boot environment"
 menu_key enter
-menu_capture kernel
+menu_capture boot-environments "efidrmtest/ROOT/default"
 menu_key esc
 menu_key down
+menu_capture main-options "Choose startup and debugging options"
 menu_key enter
-menu_capture boot-environments
+menu_capture options "Back"
 menu_key esc
 menu_key down
+menu_key down
+menu_capture main-recovery "Inspect and recover the loader"
 menu_key enter
-menu_capture options
+menu_capture recovery "Load system defaults"
 menu_key esc
 menu_key down
-menu_key down
+menu_capture main-power "Leave the machine unchanged"
 menu_key enter
-menu_capture recovery
-menu_key esc
-menu_key down
-menu_key enter
-menu_capture power
+menu_capture power "Restart the machine"
 menu_key esc
 menu_key esc
-menu_capture quiet-return
+menu_capture quiet-return quiet
 stop_vm
 
 echo "continue boot: first menu action reaches early rc"

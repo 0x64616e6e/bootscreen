@@ -225,7 +225,10 @@ The host's previous branding BE has not been promoted.
 Measured transitions were 13.091, 8.548, 12.811, 10.221, 7.706 and 8.162
 seconds, plus 8.288 seconds for quiet-screen return. The complete loader,
 menu, metadata, early-`rc` and πWM suite passed, but navigation is not
-responsive.
+responsive. These preliminary timings used frame changes alone; later review
+showed that the 0.5-second stability check could accept an intermediate view.
+The final comparison below requires the expected detail-title pixels and amber
+chevrons before accepting a stable frame.
 
 The 135-string PNG cache was measured and rejected: it added assets and build
 time without making the menu usable. It has been removed. In-place repaint
@@ -239,6 +242,42 @@ efidrm module were left unchanged. The staged `menu.lua` has SHA-256
 `db17976260007c169db64fb240f3c51c31d8182991c9dd6780654d0c914d41d2`.
 `bectl activate -t` armed another real review boot (`NT`), with
 `efidrm-1068eb3` preserved as `R`. No real-boot promotion has happened.
+
+## C whole-row rendering spike — verified in bhyve 2026-11-28
+
+- [x] Compose complete selected/unselected rows in native C with one region blit.
+- [x] Preserve UTF-8, mixed-style values, scaling, shadow framebuffer and Lua fallback.
+- [x] Add `kaiseki_c_rows="NO"` for a matched Lua-only baseline.
+- [x] Reject stale/intermediate views with detail-title and amber-chevron pixel checks.
+- [x] Require pixel-identical C/Lua captures and a complete early-`rc`/πWM boot.
+- [ ] Extend composition beyond rows before considering host performance deployment.
+
+`row_render.c` is built into the isolated EFI loader without modifying
+`/usr/src`; the Lua menu and stock handlers remain authoritative. The final C
+and `BOOTSCREEN_C_ROWS=NO` runs both passed the complete acceptance suite. All
+ten comparable 1920x1080 menu captures are pixel-identical. The checks caught
+and fixed RGBA/BGRA order, mixed-style flattening and accent/border ordering.
+
+| Transition | Lua rows | C rows |
+| --- | ---: | ---: |
+| Open main menu | 11.560 s | 8.657 s |
+| First arrow to Kernel | 9.347 s | 5.370 s |
+| Arrow to Boot environment | 5.581 s | 5.467 s |
+| Enter Boot environment | 8.244 s | 8.261 s |
+| Return/arrow to Boot options | 8.480 s | 8.258 s |
+| Enter Boot options | 8.349 s | 8.309 s |
+| Return/arrows to Recovery | 8.450 s | 8.424 s |
+| Enter Recovery | 8.315 s | 8.342 s |
+| Return/arrow to Power | 8.495 s | 11.899 s |
+| Enter Power | 8.499 s | 13.714 s |
+| Return to quiet screen | 12.842 s | 21.501 s |
+
+These are single-run key-to-valid-stable-capture samples. Later entries include
+queued Escape/redraw work and vary between runs. The 43% first-arrow improvement
+is still 5.370 seconds, so the row primitive is not a usable performance fix by
+itself. Keep it as correct infrastructure; proceed with a region composer for
+all text/fill items and persistent framebuffer state rather than rewriting the
+menu model or stock actions. Other scales and host deployment remain untested.
 
 ## Host branding deployment — staged 2026-11-28
 
