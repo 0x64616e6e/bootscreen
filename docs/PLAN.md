@@ -250,7 +250,7 @@ efidrm module were left unchanged. The staged `menu.lua` has SHA-256
 - [x] Add `kaiseki_c_rows="NO"` for a matched Lua-only baseline.
 - [x] Reject stale/intermediate views with detail-title and amber-chevron pixel checks.
 - [x] Require pixel-identical C/Lua captures and a complete early-`rc`/πWM boot.
-- [ ] Extend composition beyond rows before considering host performance deployment.
+- [x] Extend composition beyond rows; keep host performance deployment gated on latency.
 
 `row_render.c` is built into the isolated EFI loader without modifying
 `/usr/src`; the Lua menu and stock handlers remain authoritative. The final C
@@ -278,6 +278,44 @@ is still 5.370 seconds, so the row primitive is not a usable performance fix by
 itself. Keep it as correct infrastructure; proceed with a region composer for
 all text/fill items and persistent framebuffer state rather than rewriting the
 menu model or stock actions. Other scales and host deployment remain untested.
+
+## Generic C text/region composer — verified, latency still blocked (2026-11-28)
+
+- [x] Compose arbitrary Lua text runs over black or the existing framebuffer.
+- [x] Add native solid fills and share one persistent region buffer/glyph cache.
+- [x] Preserve the specialized row renderer and all Lua/stock menu behavior.
+- [x] Add independent `kaiseki_c_regions="NO"` fallback and warm-cache navigation.
+- [x] Pass both complete suites and obtain twelve pixel-identical capture pairs.
+- [ ] Instrument view/layout/cache/composition/blit costs before more optimization.
+- [ ] Do not stage a host performance BE until navigation is acceptably fast.
+
+The final generic-C and pure-Lua runs both passed loader pixels, all real menu
+transitions, quiet return, metadata, early-`rc` and πWM hand-off. Every one of
+the twelve comparable menu captures is pixel-identical. The warm up/down checks
+show that cold PNG reads are not the sole remaining bottleneck.
+
+| Transition | Pure Lua | C regions |
+| --- | ---: | ---: |
+| Open main menu | 9.664 s | 12.704 s |
+| First arrow to Kernel | 9.754 s | 7.695 s |
+| Warm arrow back to Continue | 9.853 s | 6.057 s |
+| Warm arrow to Kernel | 5.587 s | 5.874 s |
+| Arrow to Boot environment | 6.675 s | 6.134 s |
+| Enter Boot environment | 8.926 s | 7.868 s |
+| Return/arrow to Boot options | 8.917 s | 9.276 s |
+| Enter Boot options | 8.531 s | 9.201 s |
+| Return/arrows to Recovery | 10.247 s | 8.890 s |
+| Enter Recovery | 12.197 s | 8.908 s |
+| Return/arrow to Power | 15.548 s | 9.117 s |
+| Enter Power | 15.156 s | 8.971 s |
+| Return to quiet screen | 24.127 s | 13.840 s |
+
+The scenario total falls from 145.182 to 114.535 seconds (21%), but individual
+samples vary and all interactions remain far too slow. Keep the verified native
+composer; do not deploy it as a performance solution. The next step is direct
+instrumentation of view construction, Lua layout, cache fills, composition and
+`gfxfb_blt()` to establish where the remaining seconds are spent. The host boot
+configuration and existing branding BE remain unchanged.
 
 ## Host branding deployment — staged 2026-11-28
 

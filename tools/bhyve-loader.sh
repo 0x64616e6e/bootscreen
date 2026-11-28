@@ -216,6 +216,7 @@ run_rc_command "$1"
 EOF
 guest 'chmod 555 /etc/rc.d/bootscreen_test_hold && printf "%s\n" "efi_force_graphics=\"YES\"" "exec=\"efi-autoresizecons\"" "kaiseki_menu_delay=\"120\"" "kaiseki_gop=\"force\"" "bootscreen_debug=\"YES\"" >/boot/loader.conf.d/bootscreen-test.conf'
 guest "printf '%s\n' 'kaiseki_c_rows=\"${BOOTSCREEN_C_ROWS:-YES}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
+guest "printf '%s\n' 'kaiseki_c_regions=\"${BOOTSCREEN_C_REGIONS:-${BOOTSCREEN_C_ROWS:-YES}}\"' >>/boot/loader.conf.d/bootscreen-test.conf"
 guest 'bectl create mockup-recovery >/dev/null 2>&1 || true'
 stop_vm
 
@@ -228,6 +229,10 @@ menu_key space
 menu_capture main "Boot the selected system"
 menu_key down
 menu_capture main-kernel "Choose a kernel for this boot"
+menu_key up
+menu_capture main-warm-up "Boot the selected system"
+menu_key down
+menu_capture main-kernel-warm "Choose a kernel for this boot"
 menu_key down
 menu_capture main-boot-environments "Select a ZFS boot environment"
 menu_key enter
