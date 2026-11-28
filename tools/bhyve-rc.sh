@@ -29,10 +29,11 @@ wait_ssh()
 	return 1
 }
 
-start_vm()
+run_vm()
 {
 	doas bhyvectl --vm=efidrm-test --destroy >/dev/null 2>&1 || true
-	doas ifconfig tap0 create inet 192.168.56.1/24 up 2>/dev/null || true
+	doas ifconfig tap0 create 2>/dev/null || true
+	doas ifconfig tap0 inet 192.168.56.1/24 up
 	doas bhyve -H -P -w -c 2 -m 2G \
 		-s 0,hostbridge -s 1,virtio-blk,"$work/disk.raw" \
 		-s 2,virtio-net,tap0 -s 29,fbuf,tcp=127.0.0.1:5900,w=1920,h=1080 \
@@ -40,6 +41,11 @@ start_vm()
 		-l bootrom,/usr/local/share/edk2-bhyve/BHYVE_UEFI_CODE.fd,"$work/vars.fd" \
 		efidrm-test >"$results/bhyve-rc.log" 2>&1 &
 	vm_pid=$!
+}
+
+start_vm()
+{
+	run_vm
 	wait_ssh
 	scp $opts "$root/bootscreen" "root@$address:/usr/local/bin/.bootscreen.new"
 	scp $opts "$root/bootscreenctl" "root@$address:/usr/local/bin/.bootscreenctl.new"
@@ -86,6 +92,20 @@ trap cleanup EXIT INT TERM
 
 start_vm
 "$root/tools/bhyve-install-rc.sh"
+scp $opts "$root/tools/bootscreen-test-netif.rc" "root@$address:/usr/local/etc/rc.d/bootscreen_test_netif"
+guest 'chmod 555 /usr/local/etc/rc.d/bootscreen_test_netif'
+stop_vm
+
+echo "stalled rc boot: current-stage text stays visible before netif"
+run_vm
+sleep 12
+python3 "$root/tools/vnc-capture.py" "$results/rc-pause-12s.png"
+sleep 4
+python3 "$root/tools/vnc-capture.py" "$results/rc-pause-16s.png"
+python3 "$root/tools/check-stage-text.py" "$results/rc-pause-12s.png"
+python3 "$root/tools/check-stage-text.py" "$results/rc-pause-16s.png"
+wait_ssh
+guest 'grep -q "Starting bootscreen_test_netif" /var/run/bootscreen/events.log && rm -f /usr/local/etc/rc.d/bootscreen_test_netif'
 stop_vm
 
 echo "full real boot: efidrm, rc producers, greetd and piwm"

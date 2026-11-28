@@ -1,0 +1,16 @@
+#!/bin/sh
+# PROVIDE: bootscreen_test_netif
+# REQUIRE: bootscreen
+# BEFORE: netif
+
+. /etc/rc.subr
+
+name=bootscreen_test_netif
+start_cmd=bootscreen_test_netif_start
+
+bootscreen_test_netif_start()
+{
+	sleep 20
+}
+
+run_rc_command "$1"

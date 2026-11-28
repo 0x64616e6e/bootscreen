@@ -432,6 +432,45 @@ running `N` BE and `efidrm-1068eb3` remains `R`. The C and stock ESP loader
 hashes are unchanged, and stock recovery remains second in BootOrder. No host
 reboot or persistent promotion has been triggered.
 
+## Early-rc text host review and stalled-boot regression (2026-11-28)
+
+**Physical result.** The one-shot boot ran the intended
+`zroot/ROOT/este-immediate-text-c26bc57` BE with the PIWM kernel, 1920x1080x32
+GOP metadata and no VT/consolectl devices. The C and stock ESP loader hashes
+were unchanged. The installed daemon hash was exactly the bhyve-tested
+`15d812831cc84865528cec1222413d45928089ea6e41412ca6a573a134a146ad`.
+Early `rc` completed and πWM replaced the display at 13.83 seconds. The user
+nevertheless reported no visible improvement: text seemed to start after
+`netif`. This physical complaint is not marked fixed, and no new BE or
+persistent promotion has been made.
+
+The host event log supplies `starting services` at 4.76 seconds, starts `netif`
+at 4.92 and finishes that stall at 11.83. Thus the events are early even though
+the reported visible text is late. Host and guest use identical efidrm,
+`bootscreen` and `bootscreenctl` hashes.
+
+**Regression correction.** A real guest boot with a 20-second pre-`netif` delay
+now exercises this case in `tools/bhyve-rc.sh`. Fresh VNC connections at 12 and
+16 seconds both show the current service text (1369 and 1468 lit pixels in the
+text band). The complete real suite also passes the normal πWM boot, the
+visible greeter-failure timeout and the restored πWM hand-off. A/B captures pass
+with the original efidrm module, so no kernel change is retained.
+
+The persistent `vnc-record.py` connection can retain stale frames during this
+early-boot stall even while fresh connections and driver readback contain the
+new pixels. Main-loop and sampled GEM/EFI-framebuffer diagnostics confirmed
+that drawing and scanout continued; all temporary diagnostics and the
+experimental write fence were removed. Persistent recording is therefore not
+valid evidence for this visual timing bug. Use fresh captures for this
+regression; making long recordings refresh reliably remains separate tooling
+debt.
+
+The remaining open question is specific to the physical display review, not
+missing early events or a reproducible rendering failure in bhyve. Do not stage
+another identical host build as a purported fix. A physical-boot video or a
+more precise description of what is visible during the 6.9-second `netif`
+stall is the next useful evidence.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
