@@ -361,7 +361,7 @@ identical to the bhyve-tested build. The active BE's files remain unchanged.
 loader's two-second quiet screen, Enter boots immediately; Space or any other
 non-Enter key opens the administration menu.
 
-## C renderer host one-shot — armed, not booted 2026-11-28
+## C renderer host one-shot — host boot verified 2026-11-28
 
 `este-c-regions-1fc6d1c` was created from `este-branding-c5a6b74` and staged
 from bsdloader commit `1fc6d1c`. Its `menu.lua` SHA-256 is
@@ -384,6 +384,17 @@ BE is `T`, `este-branding-c5a6b74` remains active `N`, and `efidrm-1068eb3`
 remains recovery `R`. No reboot or persistent promotion has happened. If the C
 loader fails, select `Este Stock Recovery` in firmware, then choose a known-good
 BE from the stock loader.
+
+**Physical verification.** The one-shot boot entered
+`zroot/ROOT/este-c-regions-1fc6d1c`, which is now running as `N`;
+`efidrm-1068eb3` remains `R`. The ESP C-loader hash still matches the tested
+build, `kern.ident` is PIWM, GOP metadata is 1920x1080x32, and no
+`kaiseki_menu_error` exists. There are no `/dev/ttyv0` or `/dev/consolectl`
+devices. Early `rc` completed and recorded πWM display replacement at 13.66
+seconds; the logged-in `dann` πWM process owns `/dev/dri/card0`. This verifies
+the real host boot and hand-off, not a subjective menu-navigation test. No
+persistent promotion was performed, and the independent stock entry remains
+active and second in BootOrder.
 
 ## Later
 
