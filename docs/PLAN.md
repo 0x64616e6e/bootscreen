@@ -405,6 +405,26 @@ correction is to show nonempty stage text immediately and delay only the
 "waiting for..." fallback. No renderer change has been made for that observation
 yet.
 
+## Immediate early-rc stage text — verified in bhyve 2026-11-28
+
+- [x] Show nonempty current-stage text immediately instead of suppressing it for
+  three seconds; retain the delayed "waiting for..." fallback.
+- [x] Keep elapsed-time suffix and delayed messages after their existing limits.
+- [x] Assert immediate current-stage pixels in slice scenario 1.
+- [x] Pass real normal, greeter-failure and restored early-`rc` boots.
+- [x] Pass slice scenarios 1, 6, 7 and 11, including cancel, R, P and expiry.
+
+The immediate capture displays `starting services` with 612 lit pixels in the
+current-stage text band. The real failure screen and restored πWM hand-off were
+visually reviewed. The fixed static daemon has SHA-256
+`15d812831cc84865528cec1222413d45928089ea6e41412ca6a573a134a146ad`.
+
+The slice fixture was updated to production's no-VT `LIBSEAT_BACKEND=noop` and
+now uses bounded guest service stops plus stale guest-process cleanup. This
+addresses fixture failures without changing the host. A bhyve firmware PS/2
+mouse initialization error and a stale greeter stop were observed during test
+setup; neither was caused by the renderer change.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.

@@ -79,7 +79,7 @@ trap cleanup EXIT INT TERM
 
 start_daemon()
 {
-	guest 'service bootscreen stop >/dev/null 2>&1 || true; service greetd stop >/dev/null 2>&1 || true; rm -f /tmp/bootscreen.pid /tmp/bootscreen.log; nohup env BOOTSCREEN_SCREEN_TIMEOUT=15 /usr/local/bin/bootscreen >/tmp/bootscreen.log 2>&1 </dev/null & echo $! >/tmp/bootscreen.pid; sleep 1; kill -0 $(cat /tmp/bootscreen.pid)'
+	guest 'timeout 5 service bootscreen stop >/dev/null 2>&1 || true; timeout 5 service greetd stop >/dev/null 2>&1 || true; pkill -x bootscreen 2>/dev/null || true; pkill -x piwm 2>/dev/null || true; pkill -x greetd 2>/dev/null || true; sleep 1; rm -f /tmp/bootscreen.pid /tmp/bootscreen.log; nohup env BOOTSCREEN_SCREEN_TIMEOUT=15 /usr/local/bin/bootscreen >/tmp/bootscreen.log 2>&1 </dev/null & echo $! >/tmp/bootscreen.pid; sleep 1; kill -0 $(cat /tmp/bootscreen.pid)'
 }
 
 quit_daemon()
@@ -111,13 +111,23 @@ guest '/usr/local/bin/bootscreenctl STAGE system ok "system: efidrmtest/ROOT/def
 guest '/usr/local/bin/bootscreenctl STAGE data off "no separate data pool"'
 guest '/usr/local/bin/bootscreenctl STAGE network run "waiting for an address"'
 guest '/usr/local/bin/bootscreenctl STAGE services run "starting services"'
+seen=no
+for i in 1 2 3 4 5 6 7 8 9 10; do
+	capture scenario1-immediate
+	if python3 "$root/tools/check-stage-text.py" "$results/scenario1-immediate.png"; then
+		seen=yes
+		break
+	fi
+	sleep 0.1
+done
+[ "$seen" = yes ]
 sleep 4
 guest 'kill -0 $(cat /tmp/bootscreen.pid)'
 quit_daemon
 capture scenario1
 
 echo "scenario 6: piwm CRTC hand-off"
-guest 'rm -f /tmp/piwm.pid /tmp/piwm-handoff.log; nohup env HOME=/root XDG_RUNTIME_DIR=/tmp/piwm-runtime WLR_DRM_DEVICES=/dev/dri/card0 WLR_RENDERER=pixman LIBSEAT_BACKEND=seatd /usr/local/bin/piwm --no-xwayland >/tmp/piwm-handoff.log 2>&1 </dev/null & echo $! >/tmp/piwm.pid; sleep 4; if kill -0 $(cat /tmp/bootscreen.pid) 2>/dev/null; then exit 1; fi; kill -0 $(cat /tmp/piwm.pid)'
+guest 'rm -f /tmp/piwm.pid /tmp/piwm-handoff.log; nohup env HOME=/root XDG_RUNTIME_DIR=/tmp/piwm-runtime WLR_DRM_DEVICES=/dev/dri/card0 WLR_RENDERER=pixman LIBSEAT_BACKEND=noop /usr/local/bin/piwm --no-xwayland >/tmp/piwm-handoff.log 2>&1 </dev/null & echo $! >/tmp/piwm.pid; sleep 4; if kill -0 $(cat /tmp/bootscreen.pid) 2>/dev/null; then exit 1; fi; kill -0 $(cat /tmp/piwm.pid)'
 capture scenario6
 guest 'kill $(cat /tmp/piwm.pid) 2>/dev/null || true; sleep 1'
 

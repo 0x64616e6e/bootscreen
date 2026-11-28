@@ -328,12 +328,15 @@ draw_icons(double t)
 	} else if (r >= 0) {
 		int secs = (int)(t - stage[r].since);
 
-		if (secs >= 3) {
-			if (stage[r].text[0])
+		if (stage[r].text[0]) {
+			if (secs >= 3)
 				snprintf(s, sizeof(s), "%s · %d s", stage[r].text, secs);
 			else
-				snprintf(s, sizeof(s), "waiting for %s · %d s",
-				    labels[r], secs);
+				snprintf(s, sizeof(s), "%s", stage[r].text);
+			centred(y, s, DIM);
+		} else if (secs >= 3) {
+			snprintf(s, sizeof(s), "waiting for %s · %d s",
+			    labels[r], secs);
 			centred(y, s, DIM);
 		}
 		if (secs >= 8)
