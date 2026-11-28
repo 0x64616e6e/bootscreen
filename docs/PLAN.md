@@ -361,6 +361,30 @@ identical to the bhyve-tested build. The active BE's files remain unchanged.
 loader's two-second quiet screen, Enter boots immediately; Space or any other
 non-Enter key opens the administration menu.
 
+## C renderer host one-shot — armed, not booted 2026-11-28
+
+`este-c-regions-1fc6d1c` was created from `este-branding-c5a6b74` and staged
+from bsdloader commit `1fc6d1c`. Its `menu.lua` SHA-256 is
+`83957728fd148125dfcd3782a4588d3cfa36f110968a5a038f5c9f1f607b0d51`; its
+`paint.lua` SHA-256 is
+`18f2ad48fc45485aed84de37aad6b70d359ec45b3b8b8c01ca54b9e8b6e8eae1`.
+The tested PIWM kernel and existing boot configuration remain in the BE.
+
+The shared ESP now has the bhyve-tested C loader as `EFI/BOOT/BOOTX64.EFI`,
+SHA-256 `7a9f34f74d88aa0b915eab7d99368629d6b5d7395822a9222dc7781efd56c092`.
+The independent stock loader is `EFI/ESTE/STOCK.EFI`, SHA-256
+`c1280e14b7f4eaa7276b660fc740bd2745f529e8f19530d1b7b5e4bd90900e2d`,
+byte-identical to `/boot/loader.efi`. Active UEFI entry `Boot0000` named
+`Este Stock Recovery` points to that file. BootOrder is `0014,0000,...`: the C
+loader first, stock recovery second. The fallback binary, active flag, device
+and file path were verified, but a separate fallback boot has not been tested.
+
+`bectl activate -t este-c-regions-1fc6d1c` armed exactly one test boot. The new
+BE is `T`, `este-branding-c5a6b74` remains active `N`, and `efidrm-1068eb3`
+remains recovery `R`. No reboot or persistent promotion has happened. If the C
+loader fails, select `Este Stock Recovery` in firmware, then choose a known-good
+BE from the stock loader.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
