@@ -219,6 +219,13 @@ glyphs/icons, all metadata assertions and πWM hand-off. Main, kernel, BE,
 options, recovery, power, quiet-return and greeter captures were reviewed.
 The host's previous branding BE has not been promoted.
 
+The verified Lua and image assets were then installed in the existing
+`este-branding-c5a6b74` BE, which was already running as `/`. Its daemon and
+efidrm module were left unchanged. The staged `menu.lua` has SHA-256
+`db17976260007c169db64fb240f3c51c31d8182991c9dd6780654d0c914d41d2`.
+`bectl activate -t` armed another real review boot (`NT`), with
+`efidrm-1068eb3` preserved as `R`. No real-boot promotion has happened.
+
 ## Host branding deployment — staged 2026-11-28
 
 `este-branding-c5a6b74` was created from the validated `efidrm-1068eb3` BE.
