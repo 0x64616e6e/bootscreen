@@ -425,6 +425,13 @@ addresses fixture failures without changing the host. A bhyve firmware PS/2
 mouse initialization error and a stale greeter stop were observed during test
 setup; neither was caused by the renderer change.
 
+**Host staging.** `este-immediate-text-c26bc57` was created from the running
+C-renderer BE and contains the exact verified `bootscreen`/`bootscreenctl`
+binaries. It is armed as `T` for one boot; `este-c-regions-1fc6d1c` remains the
+running `N` BE and `efidrm-1068eb3` remains `R`. The C and stock ESP loader
+hashes are unchanged, and stock recovery remains second in BootOrder. No host
+reboot or persistent promotion has been triggered.
+
 ## Later
 
 1. Additional resolutions, malformed IPC, missing assets and serial fallback.
